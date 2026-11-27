@@ -33,6 +33,12 @@ class DatabaseSeeder extends Seeder
             'email' => 'patrang@wadulin.test',
         ]);
 
+        // Petugas lapangan: turun ke lokasi dan mengirim bukti hasil kerja.
+        User::factory()->petugas($patrang)->create([
+            'name' => 'Bagus Lapangan Patrang',
+            'email' => 'lapangan@wadulin.test',
+        ]);
+
         $warga = User::factory()->create([
             'name' => 'Siti Aminah',
             'email' => 'warga@wadulin.test',

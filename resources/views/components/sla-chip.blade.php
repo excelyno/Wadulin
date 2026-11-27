@@ -1,11 +1,18 @@
 @props(['complaint'])
 
 @php
-    $isOpen = ! $complaint->status->isFinal();
     $dueAt = $complaint->due_at;
+    // SLA hanya berlaku untuk status terbuka; `menunggu_verifikasi` sudah
+    // bukan tanggung jawab petugas lapangan.
+    $isTracked = in_array($complaint->status, \App\Enums\ComplaintStatus::open(), true);
+    $isWaitingVerification = $complaint->status === \App\Enums\ComplaintStatus::MenungguVerifikasi;
 @endphp
 
-@if (! $isOpen)
+@if ($isWaitingVerification)
+    <span class="inline-flex rounded-full bg-violet-100 px-2.5 py-1 text-xs font-semibold text-violet-800">
+        Menunggu audit
+    </span>
+@elseif (! $isTracked)
     <span class="text-xs text-slate-400">—</span>
 @elseif ($dueAt->isPast())
     <span class="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700">

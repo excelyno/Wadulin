@@ -78,6 +78,7 @@
                         <th class="px-4 py-3">Kategori</th>
                         @if ($isKabupaten)<th class="px-4 py-3">Kecamatan</th>@endif
                         <th class="px-4 py-3">Pelapor</th>
+                        <th class="px-4 py-3">Petugas</th>
                         <th class="px-4 py-3">Tanggal</th>
                         <th class="px-4 py-3">SLA</th>
                         <th class="px-4 py-3">Status</th>
@@ -93,13 +94,20 @@
                             <td class="whitespace-nowrap px-4 py-3">{{ $complaint->category->name }}</td>
                             @if ($isKabupaten)<td class="whitespace-nowrap px-4 py-3">{{ $complaint->district->name }}</td>@endif
                             <td class="whitespace-nowrap px-4 py-3">{{ $complaint->user->name }}</td>
+                            <td class="whitespace-nowrap px-4 py-3">
+                                @if ($complaint->assignedOfficer)
+                                    {{ $complaint->assignedOfficer->name }}
+                                @else
+                                    <span class="text-ink-700">—</span>
+                                @endif
+                            </td>
                             <td class="whitespace-nowrap px-4 py-3 text-ink-700">{{ $complaint->created_at->translatedFormat('d M Y') }}</td>
                             <td class="whitespace-nowrap px-4 py-3"><x-sla-chip :complaint="$complaint" /></td>
                             <td class="whitespace-nowrap px-4 py-3"><x-status-badge :status="$complaint->status" :escalated="$complaint->isEscalated()" /></td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-4 py-10 text-center text-ink-700">
+                            <td colspan="9" class="px-4 py-10 text-center text-ink-700">
                                 {{ $hasFilter ? 'Tidak ada pengaduan yang cocok dengan filter.' : 'Tidak ada pengaduan di antrian.' }}
                             </td>
                         </tr>

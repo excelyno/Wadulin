@@ -4,6 +4,7 @@
     $menu = [
         ['route' => "$panel.dashboard", 'active' => "$panel.dashboard", 'label' => 'Dashboard'],
         ['route' => "$panel.pengaduan.index", 'active' => "$panel.pengaduan.*", 'label' => $user->isAdminKabupaten() ? 'Semua pengaduan' : 'Antrian pengaduan'],
+        ['route' => "$panel.peta", 'active' => "$panel.peta", 'label' => 'Peta langsung'],
         ['route' => "$panel.qr.index", 'active' => "$panel.qr.*", 'label' => 'Titik QR'],
     ];
     if ($user->isAdminKabupaten()) {

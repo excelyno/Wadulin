@@ -40,13 +40,20 @@ Policy adalah class berisi method yang mengembalikan `true`/`false`. Laravel men
 
 ### `ComplaintPolicy` (`app/Policies/ComplaintPolicy.php`)
 
-| Method | Warga | Admin kecamatan | Admin kabupaten |
-| --- | --- | --- | --- |
-| `view` | Hanya miliknya | Hanya kecamatannya | Semua |
-| `updateStatus` | Tidak | Kecamatannya, belum final | Hanya tereskalasi, belum final |
-| `dispose` | Tidak | Kecamatannya **dan** Pending | Hanya tereskalasi |
-| `cancel` | Miliknya **dan** Pending | Tidak | Tidak |
-| `rate` | Miliknya, Selesai, belum dinilai | Tidak | Tidak |
+| Method | Warga | Petugas lapangan | Admin kecamatan | Admin kabupaten |
+| --- | --- | --- | --- | --- |
+| `view` | Hanya miliknya | Hanya yang **ditugaskan** kepadanya | Hanya kecamatannya | Semua |
+| `updateStatus` | Tidak | **Tidak** (hanya lewat kirim hasil kerja) | Kecamatannya, belum final | Hanya tereskalasi, belum final |
+| `dispose` | Tidak | Tidak | Kecamatannya **dan** Pending | Hanya tereskalasi |
+| `cancel` | Miliknya **dan** Pending | Tidak | Tidak | Tidak |
+| `rate` | Miliknya, Selesai, belum dinilai | Tidak | Tidak | Tidak |
+| `assign` | Tidak | Tidak | Kecamatannya **dan** Pending | Hanya tereskalasi |
+| `submitResult` | Tidak | Hanya tugasnya **dan** status Diproses | Tidak | Tidak |
+| `verify` | Tidak | **Tidak** | Kecamatannya **dan** status Menunggu Verifikasi | Hanya tereskalasi |
+
+> **Kenapa `updateStatus` mengembalikan `false` untuk petugas lapangan?** Supaya petugas tidak bisa memindahkan status secara langsung, apalagi men-set `Selesai`. Satu-satunya jalur petugas adalah `submitResult`, yang hanya mengarah ke `Menunggu Verifikasi`.
+
+> **Kenapa `verify` menolak petugas lapangan?** Pemisahan tugas: yang mengerjakan tidak boleh menilai pekerjaannya sendiri.
 
 ### `QrLocationPolicy` (`app/Policies/QrLocationPolicy.php`)
 
@@ -75,9 +82,12 @@ Beberapa Form Request (`StoreCategoryRequest`, `StoreOfficerRequest`, `StoreFaqR
 Policy hanya bekerja untuk **satu** data. Untuk **daftar**, kita memakai scope:
 
 ```php
-Complaint::query()->visibleTo($user)        // app/Models/Complaint.php:126
-QrLocation::query()->manageableBy($user)    // app/Models/QrLocation.php:69
+Complaint::query()->visibleTo($user)        // app/Models/Complaint.php
+Complaint::query()->assignedTo($officer)    // khusus panel petugas lapangan
+QrLocation::query()->manageableBy($user)    // app/Models/QrLocation.php
 ```
+
+`visibleTo()` memetakan peran ke filter: kabupaten tanpa filter, kecamatan per `district_id`, **petugas per `assigned_officer_id`**, masyarakat per `user_id`.
 
 **Aturan wajib:** setiap query daftar pengaduan di panel admin harus memakai `visibleTo($user)`. Ini termasuk query untuk menghitung angka di dashboard. Kalau lupa, petugas kecamatan bisa melihat jumlah atau data kecamatan lain.
 
@@ -114,6 +124,7 @@ Ingat bahwa disk `public` bisa diakses siapa pun yang tahu URL-nya ([bab 6.4](06
 | `POST /register` | 5 per menit | Pendaftaran massal oleh bot |
 | `GET /lacak` | 10 per menit | Menebak kode tiket untuk mengintip pengaduan |
 | `POST /pengaduan` | 5 per jam | Spam pengaduan |
+| `POST /petugas/tugas/{kode}/hasil` | 10 per menit | Spam unggahan foto hasil kerja |
 
 Ditulis sebagai middleware `throttle:jumlah,menit` di `routes/web.php`. Kalau terlampaui, Laravel mengembalikan **429 Too Many Requests**. Untuk user yang sudah login, hitungan per user. Untuk tamu, per alamat IP.
 

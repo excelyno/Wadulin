@@ -23,19 +23,30 @@ return new class extends Migration
             $table->text('address')->nullable();
             $table->decimal('latitude', 10, 7);
             $table->decimal('longitude', 10, 7);
-            $table->enum('status', ['pending', 'diproses', 'selesai', 'ditolak', 'dibatalkan'])->default('pending');
+            $table->enum('status', ['pending', 'diproses', 'menunggu_verifikasi', 'selesai', 'ditolak', 'dibatalkan'])->default('pending');
             $table->boolean('is_anonymous')->default(false);
             $table->timestamp('due_at');
             $table->timestamp('escalated_at')->nullable();
             $table->timestamp('resolved_at')->nullable();
             $table->unsignedTinyInteger('rating')->nullable();
             $table->text('feedback')->nullable();
+
+            // Penugasan ke petugas lapangan oleh admin kecamatan.
+            $table->foreignId('assigned_officer_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('assigned_at')->nullable();
+            $table->timestamp('field_result_submitted_at')->nullable();
+
+            // Jejak audit hasil kerja lapangan oleh admin kecamatan.
+            $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('verified_at')->nullable();
+
             $table->timestamps();
             $table->softDeletes();
 
             $table->index(['district_id', 'status']);
             $table->index(['status', 'due_at']);
             $table->index(['category_id', 'created_at']);
+            $table->index(['assigned_officer_id', 'status']);
         });
     }
 

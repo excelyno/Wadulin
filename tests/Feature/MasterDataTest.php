@@ -51,12 +51,31 @@ class MasterDataTest extends TestCase
             'name' => 'Petugas Baru',
             'email' => 'petugas@example.com',
             'phone' => '081234567890',
+            'role' => UserRole::AdminKecamatan->value,
             'district_id' => $district->id,
             'password' => 'rahasia123',
         ])->assertSessionHasNoErrors();
 
         $officer = User::firstWhere('email', 'petugas@example.com');
         $this->assertSame(UserRole::AdminKecamatan, $officer->role);
+        $this->assertTrue($officer->district->is($district));
+    }
+
+    public function test_regency_creates_field_officer(): void
+    {
+        $district = District::factory()->create();
+
+        $this->actingAs($this->regency())->post(route('kabupaten.petugas.store'), [
+            'name' => 'Petugas Lapangan Baru',
+            'email' => 'lapangan@example.com',
+            'phone' => '081234567891',
+            'role' => UserRole::Petugas->value,
+            'district_id' => $district->id,
+            'password' => 'rahasia123',
+        ])->assertSessionHasNoErrors();
+
+        $officer = User::firstWhere('email', 'lapangan@example.com');
+        $this->assertSame(UserRole::Petugas, $officer->role);
         $this->assertTrue($officer->district->is($district));
     }
 

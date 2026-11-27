@@ -19,6 +19,15 @@
     --color-ink-700: #33423d;
     --color-paper: #f6f5f1;
     --color-line: #d7d5cd;
+
+    /* Sama dengan ComplaintStatus::hexColor(). */
+    --color-status-pending: #b45309;
+    --color-status-diproses: #1d4ed8;
+    --color-status-menunggu_verifikasi: #7c3aed;
+    --color-status-selesai: #15803d;
+    --color-status-ditolak: #b91c1c;
+    --color-status-eskalasi: #6d28d9;
+    --color-map-water: #dce7e2;
 }
 
 @layer base {
@@ -109,3 +118,54 @@
         @apply font-mono text-sm font-medium tracking-tight text-ink-700;
     }
 }
+
+/* Peta langsung (Leaflet). Ubin OSM diredam agar titik aduan yang menonjol. */
+.live-map-tiles {
+    filter: grayscale(1) sepia(0.12) brightness(1.04) contrast(0.9);
+}
+
+.live-map-pulse span {
+    display: block;
+    width: 40px;
+    height: 40px;
+    border: 2px solid var(--pulse-color);
+    border-radius: 9999px;
+    opacity: 0;
+    animation: live-map-pulse 1.8s ease-out 3;
+}
+
+.live-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: var(--color-accent-500);
+    animation: live-dot 2s ease-in-out infinite;
+}
+
+[data-live-state='error'] .live-dot {
+    background: var(--color-status-ditolak);
+    animation: none;
+}
+
+.leaflet-container {
+    font-family: var(--font-sans);
+}
+
+@keyframes live-map-pulse {
+    0% { transform: scale(0.3); opacity: 0.9; }
+    100% { transform: scale(1.4); opacity: 0; }
+}
+
+@keyframes live-dot {
+    50% { opacity: 0.35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .live-map-pulse span,
+    .live-dot {
+        animation: none;
+        opacity: 0.8;
+    }
+}
+

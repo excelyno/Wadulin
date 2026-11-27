@@ -15,8 +15,10 @@ return new class extends Migration
             $table->id();
             $table->foreignId('complaint_id')->constrained()->restrictOnDelete();
             $table->foreignId('changed_by')->constrained('users')->restrictOnDelete();
-            $table->enum('from_status', ['pending', 'diproses', 'selesai', 'ditolak', 'dibatalkan'])->nullable();
-            $table->enum('to_status', ['pending', 'diproses', 'selesai', 'ditolak', 'dibatalkan']);
+            // Petugas lapangan yang menerima penugasan pada perubahan status ini (opsional).
+            $table->foreignId('assigned_officer_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->enum('from_status', ['pending', 'diproses', 'menunggu_verifikasi', 'selesai', 'ditolak', 'dibatalkan'])->nullable();
+            $table->enum('to_status', ['pending', 'diproses', 'menunggu_verifikasi', 'selesai', 'ditolak', 'dibatalkan']);
             $table->text('note')->nullable();
             $table->boolean('is_public')->default(true);
             $table->timestamp('created_at')->nullable();

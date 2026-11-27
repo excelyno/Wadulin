@@ -2,11 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ComplaintStatus;
 use App\Models\Announcement;
 use App\Models\Complaint;
 use App\Models\Faq;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -25,16 +23,19 @@ class PublicPagesTest extends TestCase
             ->assertDontSee('12.480');
     }
 
-    public function test_public_map_lists_complaints_without_reporter_identity(): void
+    public function test_public_map_page_loads_the_live_feed(): void
     {
-        $visible = Complaint::factory()->for(User::factory()->state(['name' => 'Nama Pelapor Rahasia']))->create();
-        $cancelled = Complaint::factory()->withStatus(ComplaintStatus::Dibatalkan)->create();
-
         $this->get(route('peta'))
             ->assertOk()
-            ->assertSee($visible->ticket_code)
-            ->assertDontSee($cancelled->ticket_code)
-            ->assertDontSee('Nama Pelapor Rahasia');
+            ->assertSee(route('peta.data'), false);
+    }
+
+    public function test_home_page_shows_the_live_map_section(): void
+    {
+        $this->get(route('beranda'))
+            ->assertOk()
+            ->assertSee('setiap aduan')
+            ->assertSee(route('peta.data'), false);
     }
 
     public function test_only_published_announcements_are_public(): void

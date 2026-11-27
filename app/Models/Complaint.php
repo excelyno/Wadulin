@@ -34,6 +34,11 @@ use InvalidArgumentException;
     'resolved_at',
     'rating',
     'feedback',
+    'assigned_officer_id',
+    'assigned_at',
+    'field_result_submitted_at',
+    'verified_by',
+    'verified_at',
 ])]
 class Complaint extends Model
 {
@@ -54,6 +59,9 @@ class Complaint extends Model
             'escalated_at' => 'datetime',
             'resolved_at' => 'datetime',
             'rating' => 'integer',
+            'assigned_at' => 'datetime',
+            'field_result_submitted_at' => 'datetime',
+            'verified_at' => 'datetime',
         ];
     }
 
@@ -95,6 +103,26 @@ class Complaint extends Model
     }
 
     /**
+     * Petugas lapangan yang ditugaskan menangani pengaduan ini.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function assignedOfficer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_officer_id');
+    }
+
+    /**
+     * Admin kecamatan yang memverifikasi hasil kerja lapangan.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function verifier(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    /**
      * @return HasMany<ComplaintAttachment, $this>
      */
     public function attachments(): HasMany
@@ -128,6 +156,7 @@ class Complaint extends Model
         match ($user->role) {
             UserRole::AdminKabupaten => null,
             UserRole::AdminKecamatan => $query->where('district_id', $user->district_id),
+            UserRole::Petugas => $query->where('assigned_officer_id', $user->id),
             UserRole::Masyarakat => $query->where('user_id', $user->id),
         };
     }
@@ -140,6 +169,160 @@ class Complaint extends Model
     public function scopeOverdue(Builder $query): void
     {
         $query->whereIn('status', ComplaintStatus::open())->where('due_at', '<', now());
+    }
+
+    /**
+     * Limit the query to complaints assigned to the given field officer.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeAssignedTo(Builder $query, User $officer): void
+    {
+        $query->where('assigned_officer_id', $officer->id);
+    }
+
+    /**
+     * Was this complaint handed to a field officer?
+     */
+    public function isAssigned(): bool
+    {
+        return $this->assigned_officer_id !== null;
+    }
+
+    /**
+     * Is the field officer still working (assigned, not yet submitted)?
+     */
+    public function isAwaitingFieldResult(): bool
+    {
+        return $this->status === ComplaintStatus::Diproses
+            && $this->assigned_officer_id !== null;
+    }
+
+    /**
+     * Is the complaint waiting for the district admin's audit?
+     */
+    public function isAwaitingVerification(): bool
+    {
+        return $this->status === ComplaintStatus::MenungguVerifikasi;
+    }
+
+    /**
+     * Assign the complaint to a field officer and start handling it.
+     *
+     * Status bergerak otomatis Pending -> Diproses, sehingga petugas langsung
+     * bisa bekerja tanpa admin harus mengubah status secara manual.
+     */
+    public function assignTo(User $officer, User $actor): void
+    {
+        if ($this->status !== ComplaintStatus::Pending) {
+            throw new InvalidArgumentException('Hanya pengaduan berstatus Pending yang dapat ditugaskan.');
+        }
+
+        if ($officer->role !== UserRole::Petugas) {
+            throw new InvalidArgumentException('Pengaduan hanya dapat ditugaskan kepada petugas lapangan.');
+        }
+
+        if ($officer->district_id !== $this->district_id) {
+            throw new InvalidArgumentException('Petugas harus berasal dari kecamatan yang sama dengan lokasi pengaduan.');
+        }
+
+        DB::transaction(function () use ($officer, $actor): void {
+            $this->assigned_officer_id = $officer->id;
+            $this->assigned_at = now();
+            $this->field_result_submitted_at = null;
+            $this->verified_by = null;
+            $this->verified_at = null;
+
+            $this->recordStatusChange(
+                ComplaintStatus::Diproses,
+                $actor,
+                "Ditugaskan kepada petugas lapangan {$officer->name}.",
+                true,
+                $officer,
+            );
+        });
+    }
+
+    /**
+     * The field officer submits proof of work; the district admin now audits it.
+     *
+     * Status bergerak otomatis Diproses -> Menunggu Verifikasi.
+     */
+    public function submitFieldResult(User $officer, string $note): void
+    {
+        if ($this->assigned_officer_id !== $officer->id) {
+            throw new InvalidArgumentException('Pengaduan ini bukan tugas Anda.');
+        }
+
+        if (! $this->status->canFieldTransitionTo(ComplaintStatus::MenungguVerifikasi)) {
+            throw new InvalidArgumentException('Hasil kerja hanya dapat dikirim saat pengaduan berstatus Diproses.');
+        }
+
+        DB::transaction(function () use ($officer, $note): void {
+            $this->field_result_submitted_at = now();
+
+            $this->recordStatusChange(
+                ComplaintStatus::MenungguVerifikasi,
+                $officer,
+                $note,
+                true,
+            );
+        });
+    }
+
+    /**
+     * The district admin accepts the field result and closes the complaint.
+     */
+    public function verifyBy(User $admin, ?string $note = null, bool $isPublicNote = true): void
+    {
+        $this->ensureAwaitingVerification('Hasil kerja hanya dapat diverifikasi saat status Menunggu Verifikasi.');
+
+        DB::transaction(function () use ($admin, $note, $isPublicNote): void {
+            $this->verified_by = $admin->id;
+            $this->verified_at = now();
+
+            $this->recordStatusChange(
+                ComplaintStatus::Selesai,
+                $admin,
+                $note ?? 'Hasil kerja lapangan telah diperiksa dan sesuai.',
+                $isPublicNote,
+            );
+        });
+    }
+
+    /**
+     * The district admin rejects the field result and sends it back for revision.
+     */
+    public function rejectFieldResultBy(User $admin, string $reason): void
+    {
+        $this->ensureAwaitingVerification('Hasil kerja hanya dapat dikembalikan saat status Menunggu Verifikasi.');
+
+        if (trim($reason) === '') {
+            throw new InvalidArgumentException('Alasan revisi wajib diisi.');
+        }
+
+        DB::transaction(function () use ($admin, $reason): void {
+            $this->field_result_submitted_at = null;
+            $this->verified_by = null;
+            $this->verified_at = null;
+
+            $this->recordStatusChange(
+                ComplaintStatus::Diproses,
+                $admin,
+                "Perlu revisi: {$reason}",
+                true,
+            );
+        });
+    }
+
+    /**
+     * Guard shared by the verification actions.
+     */
+    private function ensureAwaitingVerification(string $message): void
+    {
+        if (! $this->isAwaitingVerification()) {
+            throw new InvalidArgumentException($message);
+        }
     }
 
     public function isEscalated(): bool
@@ -199,9 +382,14 @@ class Complaint extends Model
     /**
      * Persist a status change together with its audit trail entry.
      */
-    private function recordStatusChange(ComplaintStatus $target, User $actor, ?string $note, bool $isPublicNote): void
-    {
-        DB::transaction(function () use ($target, $actor, $note, $isPublicNote): void {
+    private function recordStatusChange(
+        ComplaintStatus $target,
+        User $actor,
+        ?string $note,
+        bool $isPublicNote,
+        ?User $assignedOfficer = null,
+    ): void {
+        DB::transaction(function () use ($target, $actor, $note, $isPublicNote, $assignedOfficer): void {
             $fromStatus = $this->status;
 
             $this->status = $target;
@@ -215,6 +403,7 @@ class Complaint extends Model
 
             $this->statusHistories()->create([
                 'changed_by' => $actor->id,
+                'assigned_officer_id' => $assignedOfficer?->id,
                 'from_status' => $fromStatus,
                 'to_status' => $target,
                 'note' => $note,

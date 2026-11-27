@@ -22,6 +22,8 @@
         @else
             <x-kpi-card label="Pending" :value="$kpi['pending']" tone="amber" :href="route('kecamatan.pengaduan.index', ['status' => 'pending'])" />
             <x-kpi-card label="Diproses" :value="$kpi['diproses']" tone="blue" :href="route('kecamatan.pengaduan.index', ['status' => 'diproses'])" />
+            <x-kpi-card label="Menunggu verifikasi" :value="$kpi['menunggu_verifikasi']" tone="violet" :href="route('kecamatan.pengaduan.index', ['status' => 'menunggu_verifikasi'])" />
+            <x-kpi-card label="Belum ditugaskan" :value="$kpi['belum_ditugaskan']" tone="amber" :href="route('kecamatan.pengaduan.index', ['status' => 'pending'])" />
             <x-kpi-card label="Selesai bulan ini" :value="$kpi['selesai_bulan_ini']" tone="green" />
         @endif
         <x-kpi-card label="Melewati SLA" :value="$kpi['overdue']" tone="red" :href="route($panel.'.pengaduan.index', ['sla' => 'lewat'])" />

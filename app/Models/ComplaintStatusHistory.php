@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['complaint_id', 'changed_by', 'from_status', 'to_status', 'note', 'is_public'])]
+#[Fillable(['complaint_id', 'changed_by', 'assigned_officer_id', 'from_status', 'to_status', 'note', 'is_public'])]
 class ComplaintStatusHistory extends Model
 {
     public const UPDATED_AT = null;
@@ -38,5 +38,15 @@ class ComplaintStatusHistory extends Model
     public function changer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'changed_by');
+    }
+
+    /**
+     * Petugas lapangan yang menerima penugasan pada perubahan status ini.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function assignedOfficer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_officer_id');
     }
 }

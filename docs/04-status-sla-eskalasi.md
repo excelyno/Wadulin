@@ -2,59 +2,73 @@
 
 Ini **inti aturan bisnis** WADULIN. Hampir semua fitur lain bergantung pada bab ini. Baca pelan-pelan.
 
-## 4.1 Lima status pengaduan
+## 4.1 Enam status pengaduan
 
 Didefinisikan di `app/Enums/ComplaintStatus.php`.
 
 | Status | Nilai DB | Arti | Status akhir? | Masih dihitung SLA? |
 | --- | --- | --- | --- | --- |
-| Pending | `pending` | Baru masuk, belum disentuh petugas | Tidak | Ya |
-| Diproses | `diproses` | Petugas sudah memverifikasi dan sedang menangani | Tidak | Ya |
-| Selesai | `selesai` | Masalah sudah ditangani | **Ya** | Tidak |
+| Pending | `pending` | Baru masuk, belum ditugaskan ke petugas lapangan | Tidak | Ya |
+| Diproses | `diproses` | Sudah ditugaskan; petugas lapangan sedang mengerjakan | Tidak | Ya |
+| Menunggu Verifikasi | `menunggu_verifikasi` | Petugas sudah kirim bukti hasil kerja, menunggu audit admin kecamatan | Tidak | **Tidak** |
+| Selesai | `selesai` | Hasil kerja sudah diaudit dan diterima admin kecamatan | **Ya** | Tidak |
 | Ditolak | `ditolak` | Bukan wewenang pemda, laporan palsu, dll. (alasan wajib) | **Ya** | Tidak |
 | Dibatalkan | `dibatalkan` | Ditarik oleh warga sendiri | **Ya** | Tidak |
 
-**Status akhir** (*final*) artinya tidak bisa berubah lagi. Dicek lewat `ComplaintStatus::isFinal()` (`:27`). Status yang **masih terbuka** didapat dari `ComplaintStatus::open()` (`:56`), yaitu Pending dan Diproses.
+**Status akhir** (*final*) artinya tidak bisa berubah lagi. Dicek lewat `ComplaintStatus::isFinal()`. Status yang **masih terbuka** didapat dari `ComplaintStatus::open()`, yaitu Pending dan Diproses.
+
+> **Kenapa `menunggu_verifikasi` tidak dihitung SLA?** Tugas petugas lapangan sudah selesai; yang tersisa adalah audit administratif di kecamatan. Menghitungnya sebagai keterlambatan lapangan akan menyesatkan statistik kinerja petugas. Di UI, status ini ditandai chip "Menunggu audit", bukan hitungan SLA.
 
 ## 4.2 Siapa boleh memindahkan status ke mana
 
 ```mermaid
 stateDiagram-v2
     [*] --> Pending: warga mengirim pengaduan
-    Pending --> Diproses: petugas
-    Pending --> Ditolak: petugas (alasan wajib)
+    Pending --> Diproses: admin kecamatan menugaskan petugas lapangan
+    Pending --> Ditolak: admin (alasan wajib)
     Pending --> Dibatalkan: warga pemilik
-    Diproses --> Selesai: petugas
-    Diproses --> Ditolak: petugas (alasan wajib)
+    Diproses --> MenungguVerifikasi: petugas lapangan mengirim bukti hasil kerja
+    MenungguVerifikasi --> Selesai: admin kecamatan audit "sesuai"
+    MenungguVerifikasi --> Diproses: admin minta revisi (alasan wajib)
+    Diproses --> Ditolak: admin (alasan wajib)
     Selesai --> [*]
     Ditolak --> [*]
     Dibatalkan --> [*]
 ```
 
-### Transisi oleh petugas
+### Dua jalur transisi yang sengaja dipisah
 
-Ditulis di `ComplaintStatus::officerTransitions()` (`app/Enums/ComplaintStatus.php:37`):
+Ada **dua daftar transisi berbeda**, dan pemisahan ini yang membuat status tidak bisa dipalsukan:
 
-```php
-public function officerTransitions(): array
-{
-    return match ($this) {
-        self::Pending => [self::Diproses, self::Ditolak],
-        self::Diproses => [self::Selesai, self::Ditolak],
-        default => [],
-    };
-}
-```
+1. **`officerTransitions()`** — dipakai admin kecamatan/kabupaten lewat `ComplaintStatusController`.
+   ```php
+   Pending             => [Diproses, Ditolak]
+   Diproses            => [Ditolak]
+   MenungguVerifikasi  => []
+   ```
+   Perhatikan: **`Selesai` tidak ada di daftar ini.** Admin tidak bisa menutup pengaduan secara manual.
 
-Daftar ini dipakai di **tiga tempat**, jadi aturan cukup diubah di satu tempat:
+2. **`fieldTransitions()`** — hanya untuk petugas lapangan lewat `Complaint::submitFieldResult()`.
+   ```php
+   Diproses => [MenungguVerifikasi]
+   ```
+   Petugas tidak bisa langsung ke `Selesai`.
 
-1. **Tampilan**: tombol aksi di `resources/views/admin/complaints/show.blade.php` hanya menampilkan transisi yang diizinkan.
-2. **Validasi**: `UpdateComplaintStatusRequest::rules()` menolak status di luar daftar.
-3. **Model**: `Complaint::transitionTo()` melempar exception kalau transisi tidak ada di daftar.
+**Satu-satunya jalan menuju `Selesai`** adalah `Complaint::verifyBy()` yang dipanggil dari `Admin\ComplaintVerificationController` setelah admin memeriksa foto hasil kerja. Jalur ini dijaga oleh `ComplaintPolicy::verify()` yang menolak role `petugas` maupun `masyarakat`.
 
-> **Kenapa Pending tidak bisa langsung ke Selesai?** Supaya ada jejak bahwa petugas memverifikasi laporan dulu (tahap Diproses) sebelum menyatakan selesai. Ini juga mencegah petugas "menutup" laporan tanpa benar-benar menangani.
+### Pemetaan ke controller
 
-> **Kenapa Selesai tidak bisa dibuka lagi?** Untuk menjaga integritas statistik dan audit. Kalau masalahnya muncul lagi, warga membuat pengaduan baru dengan kode tiket baru.
+| Aksi | Controller | Method model | Status hasil |
+| --- | --- | --- | --- |
+| Tugaskan petugas | `Admin\ComplaintAssignmentController` | `Complaint::assignTo()` | Pending → Diproses |
+| Kirim hasil kerja | `Petugas\SubmitResultController` | `Complaint::submitFieldResult()` | Diproses → Menunggu Verifikasi |
+| Audit: sesuai | `Admin\ComplaintVerificationController` | `Complaint::verifyBy()` | Menunggu Verifikasi → Selesai |
+| Audit: revisi | `Admin\ComplaintVerificationController` | `Complaint::rejectFieldResultBy()` | Menunggu Verifikasi → Diproses |
+| Tolak manual | `Admin\ComplaintStatusController` | `Complaint::transitionTo()` | Pending/Diproses → Ditolak |
+
+> **Kenapa Pending tidak bisa langsung ke Selesai?** Supaya ada jejak bahwa pengaduan benar-benar ditugaskan, dikerjakan di lapangan dengan bukti foto, lalu diperiksa. Ini mencegah petugas "menutup" laporan tanpa benar-benar menangani.
+
+> **Kenapa Selesai tidak bisa dibuka lagi?** Untuk menjaga integritas statistik dan audit. Kalau masalahnya muncul lagi, warga membuat pengaduan baru denganan kode tiket baru.
 
 ### Transisi oleh warga
 
@@ -280,5 +294,8 @@ Setelah disposisi oleh petugas kecamatan, pengaduan **tidak lagi terlihat** oleh
 | `due_at` | Dibuat, disposisi | — | SLA, eskalasi, filter |
 | `escalated_at` | Perintah eskalasi | Status akhir, disposisi | Hak akses kabupaten, badge |
 | `resolved_at` | Status akhir | — | Rata-rata lama penanganan, persentase tepat waktu |
+| `assigned_at` | Admin kecamatan menugaskan petugas | — | Urutan tugas petugas, info "ditugaskan pada" |
+| `field_result_submitted_at` | Petugas mengirim bukti hasil kerja | Minta revisi | Info lama pengerjaan di halaman audit |
+| `verified_at` | Admin kecamatan menerima hasil kerja | Minta revisi | Jejak audit (siapa & kapan memverifikasi) |
 
 Lanjut ke [bab 5: Fitur publik](05-fitur-publik.md).

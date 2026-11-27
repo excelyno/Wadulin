@@ -73,4 +73,29 @@ class ComplaintFactory extends Factory
             'escalated_at' => now()->subDay(),
         ]);
     }
+
+    /**
+     * A complaint already handed to a field officer (status Diproses).
+     */
+    public function assignedTo(User $officer): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => ComplaintStatus::Diproses,
+            'assigned_officer_id' => $officer->id,
+            'assigned_at' => now()->subHours(4),
+        ]);
+    }
+
+    /**
+     * A complaint whose field result is waiting for the district admin's audit.
+     */
+    public function menungguVerifikasi(User $officer): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status' => ComplaintStatus::MenungguVerifikasi,
+            'assigned_officer_id' => $officer->id,
+            'assigned_at' => now()->subDay(),
+            'field_result_submitted_at' => now()->subHours(2),
+        ]);
+    }
 }

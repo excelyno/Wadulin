@@ -10,21 +10,23 @@ use App\Models\User;
 class ComplaintPolicy
 {
     /**
-     * Owners see their own complaints, district officers see their district,
-     * and regency officers see everything.
+     * Owners see their own complaints, field officers see their assignments,
+     * district officers see their district, and regency officers see everything.
      */
     public function view(User $user, Complaint $complaint): bool
     {
         return match ($user->role) {
             UserRole::Masyarakat => $complaint->user_id === $user->id,
+            UserRole::Petugas => $complaint->assigned_officer_id === $user->id,
             UserRole::AdminKecamatan => $complaint->district_id === $user->district_id,
             UserRole::AdminKabupaten => true,
         };
     }
 
     /**
-     * District officers handle their own district; the regency only steps in
-     * once a complaint has been escalated.
+     * Only admins change status manually. A field officer signs off their own
+     * work through the "submit result" action instead, and "Selesai" is only
+     * reachable through the district admin's verification.
      */
     public function updateStatus(User $user, Complaint $complaint): bool
     {
@@ -35,7 +37,7 @@ class ComplaintPolicy
         return match ($user->role) {
             UserRole::AdminKecamatan => $complaint->district_id === $user->district_id,
             UserRole::AdminKabupaten => $complaint->isEscalated(),
-            UserRole::Masyarakat => false,
+            UserRole::Petugas, UserRole::Masyarakat => false,
         };
     }
 
@@ -67,7 +69,50 @@ class ComplaintPolicy
             UserRole::AdminKecamatan => $complaint->district_id === $user->district_id
                 && $complaint->status === ComplaintStatus::Pending,
             UserRole::AdminKabupaten => $complaint->isEscalated(),
-            UserRole::Masyarakat => false,
+            UserRole::Petugas, UserRole::Masyarakat => false,
+        };
+    }
+
+    /**
+     * Hand a pending complaint to a field officer of the same district.
+     */
+    public function assign(User $user, Complaint $complaint): bool
+    {
+        if ($complaint->status !== ComplaintStatus::Pending) {
+            return false;
+        }
+
+        return match ($user->role) {
+            UserRole::AdminKecamatan => $complaint->district_id === $user->district_id,
+            UserRole::AdminKabupaten => $complaint->isEscalated(),
+            UserRole::Petugas, UserRole::Masyarakat => false,
+        };
+    }
+
+    /**
+     * The assigned field officer sends proof of work on a complaint in progress.
+     */
+    public function submitResult(User $user, Complaint $complaint): bool
+    {
+        return $user->role === UserRole::Petugas
+            && $complaint->assigned_officer_id === $user->id
+            && $complaint->status === ComplaintStatus::Diproses;
+    }
+
+    /**
+     * Audit a field result: accept it (closing the complaint) or send it back.
+     * A field officer can never verify their own work.
+     */
+    public function verify(User $user, Complaint $complaint): bool
+    {
+        if ($complaint->status !== ComplaintStatus::MenungguVerifikasi) {
+            return false;
+        }
+
+        return match ($user->role) {
+            UserRole::AdminKecamatan => $complaint->district_id === $user->district_id,
+            UserRole::AdminKabupaten => $complaint->isEscalated(),
+            UserRole::Petugas, UserRole::Masyarakat => false,
         };
     }
 }

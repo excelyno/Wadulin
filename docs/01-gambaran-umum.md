@@ -13,16 +13,19 @@ WADULIN (Wadah Aduan Digital) adalah aplikasi web untuk **pengaduan masyarakat K
 
 ## 1.2 Siapa saja penggunanya?
 
-Ada **empat jenis pengunjung**. Tiga di antaranya punya akun dengan **peran (role)** yang berbeda. Peran disimpan di kolom `users.role` dan didefinisikan di `app/Enums/UserRole.php`.
+Ada **lima jenis pengunjung**. Empat di antaranya punya akun dengan **peran (role)** yang berbeda. Peran disimpan di kolom `users.role` dan didefinisikan di `app/Enums/UserRole.php`.
 
 | Pengguna | Nilai `role` di database | Bisa apa | Halaman utamanya |
 | --- | --- | --- | --- |
 | Pengunjung tanpa akun | (tidak login) | Lihat beranda, lacak tiket, peta, pengumuman, FAQ | `/` |
 | Warga | `masyarakat` | Semua di atas + buat, batalkan, dan nilai pengaduan miliknya | `/dashboard` |
-| Petugas kecamatan | `admin_kecamatan` | Kelola pengaduan **di kecamatannya saja** | `/kecamatan` |
+| Petugas lapangan | `petugas` | Kerjakan pengaduan yang **ditugaskan kepadanya**, kirim bukti hasil kerja | `/petugas` |
+| Petugas kecamatan | `admin_kecamatan` | Tugaskan petugas lapangan, **audit** hasil kerja, kelola pengaduan **di kecamatannya saja** | `/kecamatan` |
 | Petugas kabupaten | `admin_kabupaten` | Pantau **semua kecamatan**, tangani yang tereskalasi, kelola data master | `/kabupaten` |
 
 > **Kenapa petugas kecamatan hanya melihat kecamatannya?** Karena di dunia nyata, petugas Kecamatan Patrang tidak bertanggung jawab atas jalan di Kecamatan Ambulu. Membatasi tampilan mencegah kebingungan dan menjaga data warga hanya dilihat pihak yang perlu.
+
+> **Kenapa ada petugas lapangan terpisah?** Admin kecamatan tidak perlu turun ke lokasi. Petugas lapangan yang mengeksekusi di lapangan dan mengirim bukti foto, lalu admin kecamatan mengaudit. Status **Selesai** hanya bisa dicapai lewat audit ini, sehingga tidak bisa dipalsukan.
 
 ## 1.3 Istilah penting
 
@@ -34,12 +37,14 @@ Istilah ini muncul terus di kode dan dokumentasi. Hafalkan dulu.
 | Kode tiket | `ticket_code` | ID publik pengaduan, format `WDL-{tahun}-{6 digit}` |
 | Kategori | `Category` | Jenis masalah: Jalan & Jembatan, Sampah, dll. |
 | Kecamatan | `District` | Wilayah. Jember punya 31 kecamatan. |
-| Status | `ComplaintStatus` | Tahap pengaduan: Pending, Diproses, Selesai, Ditolak, Dibatalkan |
+| Status | `ComplaintStatus` | Tahap pengaduan: Pending, Diproses, Menunggu Verifikasi, Selesai, Ditolak, Dibatalkan |
 | SLA | `due_at` | *Service Level Agreement*: batas waktu tindak lanjut |
 | Eskalasi | `escalated_at` | Pengaduan yang lewat SLA "dinaikkan" agar dipantau kabupaten |
 | Disposisi | `ComplaintDisposition` | Memindahkan pengaduan ke kecamatan lain karena salah wilayah |
+| Penugasan | `assigned_officer_id`, `assigned_at` | Petugas lapangan yang ditugaskan menangani pengaduan |
+| Verifikasi | `verified_by`, `verified_at` | Admin kecamatan yang mengaudit hasil kerja lapangan |
 | Riwayat status | `ComplaintStatusHistory` | Catatan setiap perubahan status (jejak audit) |
-| Lampiran | `ComplaintAttachment` | Foto. Jenisnya `bukti` (dari warga) atau `hasil` (dari petugas) |
+| Lampiran | `ComplaintAttachment` | Foto. Jenisnya `bukti` (dari warga) atau `hasil` (dari petugas lapangan) |
 | Titik QR | `QrLocation` | Lokasi fasilitas umum yang ditempeli kode QR untuk melapor cepat |
 | Pengumuman | `Announcement` | Berita resmi dari Pemkab |
 | Petugas | `officer` | User dengan role admin kecamatan atau kabupaten |
@@ -117,13 +122,15 @@ Diagram ini menunjukkan perjalanan satu pengaduan dari dibuat sampai selesai. De
 ```mermaid
 flowchart LR
     W[Warga] -->|buat pengaduan| P[Pending]
-    P -->|petugas kecamatan proses| D[Diproses]
-    P -->|petugas tolak| T[Ditolak]
+    P -->|admin kecamatan menugaskan petugas| D[Diproses]
+    P -->|admin tolak| T[Ditolak]
     P -->|warga batalkan| B[Dibatalkan]
     P -->|salah wilayah| X[Disposisi ke kecamatan lain]
     X --> P
-    D -->|selesai dikerjakan| S[Selesai]
-    D -->|ternyata tidak bisa| T
+    D -->|petugas kirim bukti hasil kerja| V[Menunggu Verifikasi]
+    V -->|admin audit: sesuai| S[Selesai]
+    V -->|admin minta revisi| D
+    D -->|admin tolak| T
     S -->|warga beri nilai 1-5| R[Rating]
     P -. lewat SLA .-> E[Tereskalasi: kabupaten ikut menangani]
     D -. lewat SLA .-> E

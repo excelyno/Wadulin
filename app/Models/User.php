@@ -52,9 +52,24 @@ class User extends Authenticatable
         return $this->hasMany(Complaint::class);
     }
 
+    /**
+     * Pengaduan yang ditugaskan kepada petugas lapangan ini.
+     *
+     * @return HasMany<Complaint, $this>
+     */
+    public function assignedComplaints(): HasMany
+    {
+        return $this->hasMany(Complaint::class, 'assigned_officer_id');
+    }
+
     public function hasRole(UserRole $role): bool
     {
         return $this->role === $role;
+    }
+
+    public function isPetugas(): bool
+    {
+        return $this->hasRole(UserRole::Petugas);
     }
 
     public function isAdminKecamatan(): bool

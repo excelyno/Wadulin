@@ -55,7 +55,26 @@
         </dl>
     </section>
 
-    <section id="cara-melapor" class="container-page scroll-mt-6 pb-12">
+    <section class="border-y border-line bg-white" aria-labelledby="peta-langsung">
+        <div class="container-page py-14">
+            <div class="mx-auto max-w-2xl text-center">
+                <p class="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider text-primary-700">
+                    <span class="h-2 w-2 rounded-full bg-status-selesai" aria-hidden="true"></span>
+                    Peta aduan · langsung
+                </p>
+                <h2 id="peta-langsung" class="mt-3 text-3xl font-extrabold sm:text-4xl">Lihat sendiri, setiap aduan <span class="text-primary-600">bergerak.</span></h2>
+                <p class="mt-3 text-ink-700">Setiap titik adalah aduan warga. Warnanya berubah saat petugas menindaklanjuti, tanpa menampilkan nama pelapor.</p>
+            </div>
+
+            <x-public-live-map class="mt-8" map-class="h-[440px] sm:h-[520px]">
+                <a href="{{ route('peta') }}" class="btn btn-primary absolute bottom-3 left-3 z-[500]">Buka peta penuh →</a>
+            </x-public-live-map>
+
+            <p class="mt-4 text-center text-sm text-ink-700">Data diperbarui otomatis setiap ada perubahan status. Lokasi ditampilkan sampai tingkat jalan, bukan alamat rumah.</p>
+        </div>
+    </section>
+
+    <section id="cara-melapor" class="container-page scroll-mt-6 py-12">
         <h2 class="text-2xl font-bold">Cara melapor</h2>
         <ol class="mt-6 grid gap-6 md:grid-cols-4">
             @foreach ([

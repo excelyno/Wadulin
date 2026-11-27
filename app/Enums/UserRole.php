@@ -5,6 +5,7 @@ namespace App\Enums;
 enum UserRole: string
 {
     case Masyarakat = 'masyarakat';
+    case Petugas = 'petugas';
     case AdminKecamatan = 'admin_kecamatan';
     case AdminKabupaten = 'admin_kabupaten';
 
@@ -12,6 +13,7 @@ enum UserRole: string
     {
         return match ($this) {
             self::Masyarakat => 'Masyarakat',
+            self::Petugas => 'Petugas Lapangan',
             self::AdminKecamatan => 'Admin Kecamatan',
             self::AdminKabupaten => 'Admin Kabupaten',
         };
@@ -23,6 +25,7 @@ enum UserRole: string
     public function panelPrefix(): ?string
     {
         return match ($this) {
+            self::Petugas => 'petugas',
             self::AdminKecamatan => 'kecamatan',
             self::AdminKabupaten => 'kabupaten',
             self::Masyarakat => null,
@@ -36,8 +39,17 @@ enum UserRole: string
     {
         return match ($this) {
             self::Masyarakat => 'dashboard',
+            self::Petugas => 'petugas.beranda',
             self::AdminKecamatan => 'kecamatan.dashboard',
             self::AdminKabupaten => 'kabupaten.dashboard',
         };
+    }
+
+    /**
+     * Is this role part of the officer (non-citizen) accounts?
+     */
+    public function isOfficer(): bool
+    {
+        return $this !== self::Masyarakat;
     }
 }

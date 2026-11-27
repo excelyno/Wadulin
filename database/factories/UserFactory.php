@@ -50,6 +50,17 @@ class UserFactory extends Factory
     }
 
     /**
+     * Petugas lapangan assigned to a single district.
+     */
+    public function petugas(?District $district = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Petugas,
+            'district_id' => $district?->id ?? District::factory(),
+        ]);
+    }
+
+    /**
      * Regency-level officer who oversees every district.
      */
     public function adminKabupaten(): static

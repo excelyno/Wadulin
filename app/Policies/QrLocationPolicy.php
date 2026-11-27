@@ -16,7 +16,7 @@ class QrLocationPolicy
         return match ($user->role) {
             UserRole::AdminKabupaten => true,
             UserRole::AdminKecamatan => $qrLocation->district_id === $user->district_id,
-            UserRole::Masyarakat => false,
+            UserRole::Petugas, UserRole::Masyarakat => false,
         };
     }
 }

@@ -24,6 +24,9 @@ class DashboardController extends Controller
             'total' => $complaints()->count(),
             'pending' => $complaints()->where('status', ComplaintStatus::Pending)->count(),
             'diproses' => $complaints()->where('status', ComplaintStatus::Diproses)->count(),
+            'menunggu_verifikasi' => $complaints()->where('status', ComplaintStatus::MenungguVerifikasi)->count(),
+            'belum_ditugaskan' => $complaints()->where('status', ComplaintStatus::Pending)
+                ->whereNull('assigned_officer_id')->count(),
             'selesai_bulan_ini' => $complaints()->where('status', ComplaintStatus::Selesai)
                 ->where('resolved_at', '>=', now()->startOfMonth())->count(),
             'selesai' => $complaints()->where('status', ComplaintStatus::Selesai)->count(),

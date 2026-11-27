@@ -1,12 +1,65 @@
 # 7. Fitur Petugas (Panel Admin)
 
-Ada dua jenis petugas: **admin kecamatan** dan **admin kabupaten**. Keduanya memakai panel yang hampir sama, dengan perbedaan hak.
+Ada **tiga jenis petugas**: **petugas lapangan**, **admin kecamatan**, dan **admin kabupaten**. Petugas lapangan punya panel sendiri yang ringkas (mobile-first), sedangkan kedua admin memakai panel yang hampir sama dengan perbedaan hak.
+
+## 7.0 Petugas lapangan
+
+Petugas lapangan adalah petugas yang turun langsung ke lokasi kejadian, mengerjakan perbaikan, lalu mengirim bukti foto hasil kerja. Mereka **tidak bisa** menutup pengaduan sendiri.
+
+### Alur kerja
+
+```
+Admin kecamatan menugaskan  →  Pending berubah otomatis ke Diproses
+Petugas buka /petugas/tugas →  lihat lokasi di peta + foto bukti warga
+Petugas kirim hasil kerja   →  foto (wajib min. 1) + catatan (wajib min. 10 karakter)
+                            →  status otomatis jadi Menunggu Verifikasi
+Admin kecamatan audit       →  "sesuai" → Selesai  |  "minta revisi" → kembali Diproses
+```
+
+### Route
+
+`routes/web.php`:
+
+```php
+Route::middleware(['auth', 'role:petugas'])
+    ->prefix('petugas')
+    ->name('petugas.')
+    ->group(function (): void {
+        Route::get('/', PetugasDashboardController::class)->name('beranda');
+        Route::get('/tugas', [PetugasTaskController::class, 'index'])->name('tugas.index');
+        Route::get('/tugas/{complaint}', [PetugasTaskController::class, 'show'])->name('tugas.show');
+        Route::post('/tugas/{complaint}/hasil', PetugasSubmitResultController::class)
+            ->name('tugas.hasil')
+            ->middleware('throttle:10,1');
+    });
+```
+
+| Halaman | URL | Isi |
+| --- | --- | --- |
+| Beranda | `/petugas` | Salam, 3 KPI (dikerjakan / menunggu verifikasi / selesai), daftar "Perlu dikerjakan" |
+| Tugas saya | `/petugas/tugas` | Semua tugas, diurutkan: Diproses dulu, lalu Menunggu Verifikasi |
+| Detail tugas | `/petugas/tugas/{kode}` | Deskripsi, peta Leaflet, tombol rute Google Maps, foto warga, form kirim hasil, riwayat |
+
+### Batasan penting
+
+- Query daftar tugas **selalu** memakai `Complaint::scopeAssignedTo()`, jadi petugas tidak mungkin melihat pengaduan petugas lain.
+- `ComplaintPolicy::view()` hanya mengizinkan petugas melihat pengaduan dengan `assigned_officer_id` miliknya. Tugas orang lain → **403**.
+- `ComplaintPolicy::updateStatus()` mengembalikan `false` untuk role `petugas`, jadi percobaan mengubah status lewat jalur admin → **403**.
+- Form kirim hasil hanya muncul bila `Gate::allows('submitResult', $complaint)` — yaitu petugas pemegang tugas **dan** status `Diproses`.
+
+### Notifikasi
+
+| Kejadian | Notifikasi | Penerima |
+| --- | --- | --- |
+| Ditugaskan / diminta revisi | `ComplaintAssigned` | Petugas lapangan |
+| Hasil kerja dikirim | `ComplaintAwaitingVerification` | Semua admin kecamatan aktif di kecamatan itu |
+| Pengaduan selesai | `ComplaintUpdated` | Warga pelapor |
 
 ## 7.1 Satu panel, dua peran
 
 ### Struktur route
 
-`routes/web.php:67-101`:
+`routes/web.php`:
 
 ```php
 $adminComplaintRoutes = function (): void {
@@ -14,6 +67,8 @@ $adminComplaintRoutes = function (): void {
     Route::get('/pengaduan', [AdminComplaintController::class, 'index'])->name('pengaduan.index');
     Route::get('/pengaduan/{complaint}', [AdminComplaintController::class, 'show'])->name('pengaduan.show');
     Route::patch('/pengaduan/{complaint}/status', ComplaintStatusController::class)->name('pengaduan.status');
+    Route::post('/pengaduan/{complaint}/tugaskan', ComplaintAssignmentController::class)->name('pengaduan.tugaskan');
+    Route::patch('/pengaduan/{complaint}/verifikasi', ComplaintVerificationController::class)->name('pengaduan.verifikasi');
     Route::post('/pengaduan/{complaint}/disposisi', ComplaintDispositionController::class)->name('pengaduan.disposisi');
     Route::resource('qr', QrLocationController::class)->only(['index', 'store', 'update'])->parameters(['qr' => 'qrLocation']);
 };
@@ -37,6 +92,8 @@ Route::middleware(['auth', 'role:admin_kabupaten'])->prefix('kabupaten')->name('
 | Dashboard | `/kecamatan` | `/kabupaten` |
 | Daftar pengaduan | `/kecamatan/pengaduan` (kecamatannya saja) | `/kabupaten/pengaduan` (semua) |
 | Detail, ubah status, disposisi | ✓ | ✓ (aksi hanya untuk yang tereskalasi) |
+| Tugaskan petugas lapangan | ✓ | ✓ (yang tereskalasi) |
+| Audit hasil kerja lapangan | ✓ | ✓ (yang tereskalasi) |
 | Titik QR | ✓ (kecamatannya) | ✓ (semua) |
 | Eskalasi | — | ✓ |
 | Kategori, Petugas, Pengumuman, FAQ | — | ✓ |

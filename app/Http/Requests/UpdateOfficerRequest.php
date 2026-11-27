@@ -31,7 +31,8 @@ class UpdateOfficerRequest extends FormRequest
             'name' => ['required', 'string', 'min:3', 'max:100'],
             'phone' => ['required', 'string', 'regex:/^(08|\+628)[0-9]{8,12}$/'],
             'district_id' => [
-                Rule::requiredIf($officer->role === UserRole::AdminKecamatan),
+                // Admin kecamatan dan petugas lapangan sama-sama terikat pada satu kecamatan.
+                Rule::requiredIf(in_array($officer->role, [UserRole::AdminKecamatan, UserRole::Petugas], true)),
                 Rule::prohibitedIf($officer->role === UserRole::AdminKabupaten),
                 'nullable',
                 'integer',

@@ -15,7 +15,11 @@
                     <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-4">
                         <span>
                             <span class="block font-medium">{{ $officer->name }}</span>
-                            <span class="block text-xs text-ink-700">{{ $officer->email }} · {{ $officer->role->label() }}{{ $officer->district ? ' · Kec. '.$officer->district->name : '' }}</span>
+                            <span class="block text-xs text-ink-700">
+                                {{ $officer->email }} ·
+                                <span class="font-semibold {{ $officer->isPetugas() ? 'text-violet-800' : 'text-primary-700' }}">{{ $officer->role->label() }}</span>
+                                {{ $officer->district ? ' · Kec. '.$officer->district->name : '' }}
+                            </span>
                         </span>
                         <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $officer->is_active ? 'border-green-300 bg-green-50 text-green-900' : 'border-slate-300 bg-slate-50 text-ink-700' }}">
                             {{ $officer->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -32,10 +36,10 @@
                             <label for="o{{ $officer->id }}-phone" class="field-label">Nomor HP</label>
                             <input id="o{{ $officer->id }}-phone" name="phone" required value="{{ $officer->phone }}" class="field-input mt-1 text-sm text-sm">
                         </div>
-                        @if ($officer->isAdminKecamatan())
+                        @if ($officer->isAdminKecamatan() || $officer->isPetugas())
                             <div>
                                 <label for="o{{ $officer->id }}-district" class="field-label">Kecamatan</label>
-                                <select id="o{{ $officer->id }}-district" name="district_id" class="field-input mt-1 text-sm text-sm">
+                                <select id="o{{ $officer->id }}-district" name="district_id" class="field-input mt-1 text-sm">
                                     @foreach ($districts as $district)
                                         <option value="{{ $district->id }}" @selected($officer->district_id === $district->id)>{{ $district->name }}</option>
                                     @endforeach
@@ -60,24 +64,33 @@
         </div>
 
         <section class="h-fit panel p-5">
-            <h2 class="font-semibold">Tambah petugas kecamatan</h2>
+            <h2 class="font-semibold">Tambah akun petugas</h2>
             <form method="POST" action="{{ route('kabupaten.petugas.store') }}" class="mt-3 grid gap-3">
                 @csrf
                 <div>
                     <label for="new-name" class="field-label">Nama</label>
-                    <input id="new-name" name="name" required value="{{ old('name') }}" class="field-input mt-1 text-sm text-sm">
+                    <input id="new-name" name="name" required value="{{ old('name') }}" class="field-input mt-1 text-sm">
                 </div>
                 <div>
                     <label for="new-email" class="field-label">Email</label>
-                    <input id="new-email" type="email" name="email" required value="{{ old('email') }}" class="field-input mt-1 text-sm text-sm">
+                    <input id="new-email" type="email" name="email" required value="{{ old('email') }}" class="field-input mt-1 text-sm">
                 </div>
                 <div>
                     <label for="new-phone" class="field-label">Nomor HP</label>
-                    <input id="new-phone" name="phone" required value="{{ old('phone') }}" placeholder="08xxxxxxxxxx" class="field-input mt-1 text-sm text-sm">
+                    <input id="new-phone" name="phone" required value="{{ old('phone') }}" placeholder="08xxxxxxxxxx" class="field-input mt-1 text-sm">
+                </div>
+                <div>
+                    <label for="new-role" class="field-label">Jenis petugas</label>
+                    <select id="new-role" name="role" required class="field-input mt-1 text-sm">
+                        @foreach ($roles as $role)
+                            <option value="{{ $role->value }}" @selected(old('role') === $role->value)>{{ $role->label() }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-ink-700">Petugas lapangan menangani lokasi kejadian; admin kecamatan mengaudit hasilnya.</p>
                 </div>
                 <div>
                     <label for="new-district" class="field-label">Kecamatan</label>
-                    <select id="new-district" name="district_id" required class="field-input mt-1 text-sm text-sm">
+                    <select id="new-district" name="district_id" required class="field-input mt-1 text-sm">
                         <option value="">Pilih kecamatan…</option>
                         @foreach ($districts as $district)
                             <option value="{{ $district->id }}" @selected((int) old('district_id') === $district->id)>{{ $district->name }}</option>
@@ -86,7 +99,7 @@
                 </div>
                 <div>
                     <label for="new-password" class="field-label">Password awal</label>
-                    <input id="new-password" type="password" name="password" required autocomplete="new-password" class="field-input mt-1 text-sm text-sm">
+                    <input id="new-password" type="password" name="password" required autocomplete="new-password" class="field-input mt-1 text-sm">
                     <p class="mt-1 text-xs text-ink-700">Minimal 8 karakter dengan huruf dan angka.</p>
                 </div>
                 <button class="btn btn-primary">Buat akun</button>

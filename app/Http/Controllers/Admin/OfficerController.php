@@ -18,11 +18,12 @@ class OfficerController extends Controller
         return view('admin.officers.index', [
             'officers' => User::query()
                 ->with('district')
-                ->whereIn('role', [UserRole::AdminKecamatan, UserRole::AdminKabupaten])
+                ->whereIn('role', [UserRole::Petugas, UserRole::AdminKecamatan, UserRole::AdminKabupaten])
                 ->orderBy('role')
                 ->orderBy('name')
                 ->get(),
             'districts' => District::orderBy('name')->get(),
+            'roles' => [UserRole::Petugas, UserRole::AdminKecamatan],
         ]);
     }
 
@@ -30,7 +31,7 @@ class OfficerController extends Controller
     {
         User::create([
             ...$request->validated(),
-            'role' => UserRole::AdminKecamatan,
+            'role' => UserRole::from($request->validated('role')),
             'email_verified_at' => now(),
         ]);
 

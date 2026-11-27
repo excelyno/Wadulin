@@ -4,12 +4,21 @@
     $panel = auth()->user()->role->panelPrefix();
     $canUpdateStatus = auth()->user()->can('updateStatus', $complaint);
     $canDispose = auth()->user()->can('dispose', $complaint);
+    $canAssign = auth()->user()->can('assign', $complaint);
+    $canVerify = auth()->user()->can('verify', $complaint);
     $transitions = $complaint->status->officerTransitions();
-    $actionLabels = ['diproses' => 'Proses', 'selesai' => 'Selesaikan', 'ditolak' => 'Tolak'];
+    $actionLabels = [
+        'diproses' => 'Proses',
+        'selesai' => 'Selesaikan',
+        'ditolak' => 'Tolak',
+        'menunggu_verifikasi' => 'Menunggu verifikasi',
+    ];
 
     $timeline = $complaint->statusHistories->map(fn ($h) => ['at' => $h->created_at, 'type' => 'status', 'item' => $h])
         ->concat($complaint->dispositions->map(fn ($d) => ['at' => $d->created_at, 'type' => 'disposisi', 'item' => $d]))
         ->sortBy('at');
+
+    $fieldPhotos = $complaint->attachments->where('type.value', 'hasil');
 @endphp
 
 @section('title', $complaint->ticket_code)
@@ -71,6 +80,9 @@
                                     {{ $history->from_status ? $history->from_status->label().' → ' : 'Dibuat · ' }}{{ $history->to_status->label() }}
                                     <span class="font-normal text-ink-700">oleh {{ $history->changer->name }}</span>
                                 </p>
+                                @if ($history->assignedOfficer)
+                                    <p class="mt-0.5 text-xs text-violet-800">Petugas lapangan: {{ $history->assignedOfficer->name }}</p>
+                                @endif
                                 @if ($history->note)
                                     <p class="mt-1 rounded-md bg-paper px-3 py-2 text-sm text-slate-700">
                                         @unless ($history->is_public)<span class="mr-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-semibold text-ink-700">Internal</span>@endunless
@@ -110,9 +122,109 @@
                 @endif
             </section>
 
-            @if ($canUpdateStatus)
+            <section class="panel p-5">
+                <h2 class="font-semibold">Petugas lapangan</h2>
+                @if ($complaint->assignedOfficer)
+                    <p class="mt-2 text-sm font-medium">{{ $complaint->assignedOfficer->name }}</p>
+                    <p class="text-xs text-ink-700">
+                        Ditugaskan {{ $complaint->assigned_at?->translatedFormat('d M Y, H.i') }} WIB
+                    </p>
+                    @if ($complaint->field_result_submitted_at)
+                        <p class="mt-2 text-sm">Hasil dikirim {{ $complaint->field_result_submitted_at->translatedFormat('d M Y, H.i') }} WIB</p>
+                    @endif
+                @else
+                    <p class="mt-2 text-sm text-ink-700">Belum ditugaskan ke petugas lapangan.</p>
+                @endif
+
+                @if ($complaint->verifier)
+                    <p class="mt-3 border-t border-line pt-3 text-sm">
+                        Diverifikasi oleh <span class="font-medium">{{ $complaint->verifier->name }}</span>
+                        <span class="block text-xs text-ink-700">{{ $complaint->verified_at?->translatedFormat('d M Y, H.i') }} WIB</span>
+                    </p>
+                @endif
+            </section>
+
+            {{-- Penugasan petugas lapangan: status otomatis menjadi Diproses. --}}
+            @if ($canAssign)
+                <section class="panel p-5">
+                    <h2 class="font-semibold">Tugaskan petugas lapangan</h2>
+                    <p class="mt-1 text-sm text-ink-700">
+                        Petugas akan turun ke lokasi dan mengirim bukti hasil kerja. Status pengaduan otomatis berubah menjadi <strong>Diproses</strong>.
+                    </p>
+
+                    @if ($fieldOfficers->isEmpty())
+                        <p class="alert-info mt-3 text-sm">
+                            Belum ada petugas lapangan aktif di Kec. {{ $complaint->district->name }}. Minta admin kabupaten menambahkan akun petugas lebih dulu.
+                        </p>
+                    @else
+                        <form method="POST" action="{{ route($panel.'.pengaduan.tugaskan', $complaint) }}" class="mt-3 space-y-3">
+                            @csrf
+                            <div>
+                                <label for="assigned_officer_id" class="field-label">Petugas</label>
+                                <select id="assigned_officer_id" name="assigned_officer_id" required class="field-input mt-1 text-sm">
+                                    <option value="">Pilih petugas…</option>
+                                    @foreach ($fieldOfficers as $officer)
+                                        <option value="{{ $officer->id }}" @selected((int) old('assigned_officer_id') === $officer->id)>{{ $officer->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <button class="btn btn-primary w-full">Tugaskan</button>
+                        </form>
+                    @endif
+                </section>
+            @endif
+
+            {{-- Verifikasi hasil kerja lapangan: satu-satunya jalan menuju status Selesai. --}}
+            @if ($canVerify)
+                <section class="panel border-violet-300 p-5">
+                    <h2 class="font-semibold text-violet-900">Audit hasil kerja lapangan</h2>
+                    <p class="mt-1 text-sm text-ink-700">
+                        Dikirim oleh <strong>{{ $complaint->assignedOfficer?->name ?? 'petugas' }}</strong>
+                        @if ($complaint->field_result_submitted_at)
+                            pada {{ $complaint->field_result_submitted_at->translatedFormat('d M Y, H.i') }} WIB
+                        @endif
+                        . Periksa foto hasil kerja di atas sebelum menyelesaikan pengaduan.
+                    </p>
+
+                    @if ($fieldPhotos->isEmpty())
+                        <p class="alert-error mt-3 text-sm" role="alert">Petugas tidak melampirkan foto hasil kerja. Minta revisi untuk melengkapi bukti.</p>
+                    @endif
+
+                    <form method="POST" action="{{ route($panel.'.pengaduan.verifikasi', $complaint) }}" class="mt-3 space-y-3">
+                        @csrf
+                        @method('PATCH')
+                        <fieldset class="flex flex-wrap gap-2">
+                            <legend class="sr-only">Aksi verifikasi</legend>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="action" value="terima" class="peer sr-only" @checked(old('action') === 'terima') required>
+                                <span class="inline-block rounded-md border border-slate-300 px-3 py-2 text-sm font-medium peer-checked:border-green-600 peer-checked:bg-green-50 peer-checked:text-green-800 peer-focus-visible:ring-2 peer-focus-visible:ring-green-600">
+                                    Sesuai &amp; selesaikan
+                                </span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="action" value="revisi" class="peer sr-only" @checked(old('action') === 'revisi')>
+                                <span class="inline-block rounded-md border border-slate-300 px-3 py-2 text-sm font-medium peer-checked:border-red-600 peer-checked:bg-red-50 peer-checked:text-red-800 peer-focus-visible:ring-2 peer-focus-visible:ring-red-600">
+                                    Minta revisi
+                                </span>
+                            </label>
+                        </fieldset>
+                        <div>
+                            <label for="verify-note" class="field-label">Catatan <span class="font-normal text-ink-700">(wajib bila minta revisi)</span></label>
+                            <textarea id="verify-note" name="note" rows="3" minlength="10" maxlength="2000" class="field-input mt-1 text-sm">{{ old('note') }}</textarea>
+                        </div>
+                        <button class="btn btn-primary w-full">Kirim hasil audit</button>
+                    </form>
+                </section>
+            @endif
+
+            @if ($canUpdateStatus && ! empty($transitions))
                 <section class="panel p-5">
                     <h2 class="font-semibold">Ubah status</h2>
+                    @if ($complaint->isAwaitingFieldResult())
+                        <p class="alert-info mt-2 text-sm">
+                            Pengaduan sedang dikerjakan petugas lapangan. Status <strong>Selesai</strong> hanya bisa didapat setelah hasil kerja diverifikasi.
+                        </p>
+                    @endif
                     <form method="POST" action="{{ route($panel.'.pengaduan.status', $complaint) }}" enctype="multipart/form-data" class="mt-3 space-y-3">
                         @csrf
                         @method('PATCH')
@@ -129,7 +241,7 @@
                         </fieldset>
                         <div>
                             <label for="note" class="field-label">Catatan <span class="font-normal text-ink-700">(wajib untuk Tolak)</span></label>
-                            <textarea id="note" name="note" rows="3" class="field-input mt-1 text-sm text-sm">{{ old('note') }}</textarea>
+                            <textarea id="note" name="note" rows="3" class="field-input mt-1 text-sm">{{ old('note') }}</textarea>
                         </div>
                         <label class="flex items-center gap-2 text-sm">
                             <input type="hidden" name="is_public" value="0">
@@ -137,9 +249,9 @@
                             Tampilkan catatan ke pelapor & publik
                         </label>
                         <div>
-                            <label for="photos" class="field-label">Foto hasil <span class="font-normal text-ink-700">(dianjurkan saat Selesai, maks. 3)</span></label>
+                            <label for="photos" class="field-label">Foto hasil <span class="font-normal text-ink-700">(opsional, maks. 3)</span></label>
                             <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple
-                                   class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:rounded-md file:border file:border-ink-900/30 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold">
+                                   class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-ink-900/30 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold">
                         </div>
                         <button class="w-full btn btn-primary">Simpan status</button>
                     </form>

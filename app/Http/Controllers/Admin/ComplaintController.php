@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\ComplaintStatus;
+use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Complaint;
 use App\Models\District;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
@@ -25,7 +27,7 @@ class ComplaintController extends Controller
 
         $complaints = Complaint::query()
             ->visibleTo($user)
-            ->with(['category', 'district', 'user'])
+            ->with(['category', 'district', 'user', 'assignedOfficer'])
             ->when($status, fn ($query) => $query->where('status', $status))
             ->when($categoryId, fn ($query) => $query->where('category_id', $categoryId))
             ->when($districtId, fn ($query) => $query->where('district_id', $districtId))
@@ -71,7 +73,10 @@ class ComplaintController extends Controller
             'user',
             'qrLocation',
             'attachments',
+            'assignedOfficer',
+            'verifier',
             'statusHistories.changer.district',
+            'statusHistories.assignedOfficer',
             'dispositions.fromDistrict',
             'dispositions.toDistrict',
             'dispositions.mover',
@@ -80,6 +85,13 @@ class ComplaintController extends Controller
         return view('admin.complaints.show', [
             'complaint' => $complaint,
             'otherDistricts' => District::whereKeyNot($complaint->district_id)->orderBy('name')->get(),
+            // Hanya petugas lapangan aktif di kecamatan yang sama yang bisa ditugaskan.
+            'fieldOfficers' => User::query()
+                ->where('role', UserRole::Petugas)
+                ->where('district_id', $complaint->district_id)
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(),
         ]);
     }
 }
