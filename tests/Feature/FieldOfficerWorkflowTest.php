@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AttachmentType;
 use App\Enums\ComplaintStatus;
 use App\Enums\UserRole;
 use App\Models\Complaint;
@@ -54,6 +55,92 @@ class FieldOfficerWorkflowTest extends TestCase
         $this->assertNotNull($complaint->assigned_at);
 
         Notification::assertSentTo($officer, ComplaintAssigned::class);
+    }
+
+    public function test_officer_sees_new_task_notification_on_home_and_can_mark_it_read(): void
+    {
+        $district = $this->district();
+        $officer = $this->fieldOfficerFor($district);
+        $complaint = Complaint::factory()->create(['district_id' => $district->id]);
+
+        $this->actingAs($this->districtAdminFor($district))
+            ->post(route('kecamatan.pengaduan.tugaskan', $complaint), ['assigned_officer_id' => $officer->id]);
+
+        $this->actingAs($officer)
+            ->get(route('petugas.beranda'))
+            ->assertOk()
+            ->assertSee("Anda mendapat tugas baru {$complaint->ticket_code}")
+            ->assertSee(route('petugas.tugas.show', $complaint), false);
+
+        $this->actingAs($officer)->post(route('notifikasi.read'))->assertRedirect();
+
+        $this->assertSame(0, $officer->unreadNotifications()->count());
+    }
+
+    public function test_district_admin_sees_results_waiting_for_verification_on_dashboard(): void
+    {
+        $district = $this->district();
+        $admin = $this->districtAdminFor($district);
+        $officer = $this->fieldOfficerFor($district);
+        $complaint = Complaint::factory()->menungguVerifikasi($officer)->create(['district_id' => $district->id]);
+        $admin->notify(new ComplaintAwaitingVerification($complaint, $officer));
+
+        $this->actingAs($admin)
+            ->get(route('kecamatan.dashboard'))
+            ->assertOk()
+            ->assertSee("Hasil kerja {$complaint->ticket_code} dari {$officer->name} menunggu verifikasi Anda.")
+            ->assertSee(route('kecamatan.pengaduan.show', $complaint), false);
+    }
+
+    public function test_photos_from_a_round_sent_back_for_revision_are_shown_apart_from_the_new_proof(): void
+    {
+        $district = $this->district();
+        $officer = $this->fieldOfficerFor($district);
+        $complaint = Complaint::factory()->menungguVerifikasi($officer)->create(['district_id' => $district->id]);
+
+        foreach (['lama.jpg' => now()->subHours(5), 'baru.jpg' => now()->subHour()] as $file => $uploadedAt) {
+            $complaint->attachments()->create([
+                'type' => AttachmentType::Hasil,
+                'file_path' => "complaints/{$complaint->ticket_code}/{$file}",
+                'mime_type' => 'image/jpeg',
+                'size_kb' => 100,
+                'uploaded_by' => $officer->id,
+            ])->forceFill(['created_at' => $uploadedAt])->save();
+        }
+
+        $this->actingAs($this->districtAdminFor($district))
+            ->get(route('kecamatan.pengaduan.show', $complaint))
+            ->assertOk()
+            ->assertSeeInOrder(['>Foto hasil<', 'baru.jpg', 'Foto hasil sebelumnya (dikembalikan untuk revisi)', 'lama.jpg'], false);
+    }
+
+    public function test_district_admin_reassigns_task_of_deactivated_officer(): void
+    {
+        Notification::fake();
+        $district = $this->district();
+        $leaver = $this->fieldOfficerFor($district);
+        $replacement = $this->fieldOfficerFor($district);
+        $complaint = Complaint::factory()->assignedTo($leaver)->create(['district_id' => $district->id]);
+        $leaver->update(['is_active' => false]);
+
+        $this->actingAs($this->districtAdminFor($district))
+            ->post(route('kecamatan.pengaduan.tugaskan', $complaint), ['assigned_officer_id' => $replacement->id])
+            ->assertSessionHasNoErrors();
+
+        $complaint->refresh();
+        $this->assertSame(ComplaintStatus::Diproses, $complaint->status);
+        $this->assertSame($replacement->id, $complaint->assigned_officer_id);
+        Notification::assertSentTo($replacement, ComplaintAssigned::class);
+    }
+
+    public function test_task_awaiting_verification_cannot_be_reassigned(): void
+    {
+        $district = $this->district();
+        $complaint = Complaint::factory()->menungguVerifikasi($this->fieldOfficerFor($district))->create(['district_id' => $district->id]);
+
+        $this->actingAs($this->districtAdminFor($district))
+            ->post(route('kecamatan.pengaduan.tugaskan', $complaint), ['assigned_officer_id' => $this->fieldOfficerFor($district)->id])
+            ->assertForbidden();
     }
 
     public function test_assignment_rejected_when_officer_belongs_to_another_district(): void
@@ -110,9 +197,17 @@ class FieldOfficerWorkflowTest extends TestCase
         $selesai = Complaint::factory()->assignedTo($officer)->withStatus(ComplaintStatus::Selesai)
             ->create(['district_id' => $district->id]);
 
+        Complaint::factory()->assignedTo($this->fieldOfficerFor($district))->create(['district_id' => $district->id]);
+        $expectedCounts = ['dikerjakan' => 1, 'menunggu' => 1, 'selesai' => 1];
+
+        $this->actingAs($officer)
+            ->get(route('petugas.beranda'))
+            ->assertViewHas('counts', $expectedCounts);
+
         $this->actingAs($officer)
             ->get(route('petugas.tugas.index'))
             ->assertOk()
+            ->assertViewHas('counts', $expectedCounts)
             ->assertSee($diproses->ticket_code)
             ->assertSee($menunggu->ticket_code)
             ->assertSee($selesai->ticket_code);

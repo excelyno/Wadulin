@@ -31,6 +31,9 @@
         <x-kpi-card label="Rating rata-rata" :value="$kpi['rating'] !== null ? number_format($kpi['rating'], 1, ',', '.').' / 5' : '—'" />
     </div>
 
+    <x-notification-list class="mt-6" :notifications="$notifications" :unread-count="$unreadNotificationCount" :route="$panel.'.pengaduan.show'"
+                         empty="Belum ada notifikasi. Hasil kerja petugas yang siap diverifikasi akan muncul di sini." />
+
     <div class="mt-6 grid gap-6 xl:grid-cols-2">
         <section class="panel">
             <h2 class="border-b border-line px-5 py-4 font-semibold">Segera jatuh tempo & terlambat</h2>

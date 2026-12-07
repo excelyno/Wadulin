@@ -62,7 +62,8 @@ Dibuat oleh `DatabaseSeeder`. Semua akun memakai kata sandi **`password`**.
 | Peran | Email | Keterangan |
 | --- | --- | --- |
 | Admin Kabupaten | `kabupaten@wadulin.test` | Akses semua kecamatan, eskalasi, dan pengaturan |
-| Admin Kecamatan | `patrang@wadulin.test` | Petugas Kecamatan Patrang |
+| Admin Kecamatan | `<kecamatan>@wadulin.test`, mis. `patrang@wadulin.test`, `sumbersari@wadulin.test` | Satu akun per kecamatan (31), hanya melihat aduan kecamatannya |
+| Petugas Lapangan | `lapangan.<kecamatan>@wadulin.test`, mis. `lapangan.patrang@wadulin.test` | Satu akun per kecamatan (31), mengerjakan tugas dan mengirim bukti foto |
 | Warga | `warga@wadulin.test` | Siti Aminah, sudah punya beberapa pengaduan |
 
 Seeder juga membuat **10 akun warga acak** (nama dan email dari Faker, kata sandi tetap `password`). Email mereka bisa dilihat di tabel `users`.
@@ -70,10 +71,10 @@ Seeder juga membuat **10 akun warga acak** (nama dan email dari Faker, kata sand
 Data demo lain yang ikut dibuat:
 
 - 31 kecamatan di Kabupaten Jember dan 11 kategori pengaduan
-- 60 pengaduan dengan status campuran. Sekitar sepertiganya di Kecamatan Patrang agar panel petugas demo terisi. Pengaduan terbuka yang lewat SLA langsung ditandai tereskalasi.
+- 3 pengaduan per kecamatan (93), titiknya selalu di dalam batas kecamatannya. Statusnya bergiliran dari Pending sampai Selesai/Ditolak dengan riwayat yang sama seperti alur aplikasi: Diproses lewat penugasan petugas kecamatan itu, Selesai lewat verifikasi admin kecamatan. Pengaduan terbuka yang lewat SLA langsung ditandai tereskalasi.
 - 1 titik QR (Taman Kota Patrang), 1 pengumuman, dan 6 FAQ
 
-Tabel akun demo juga tampil di halaman login, tetapi **hanya bila `APP_ENV=local`**.
+Daftar akun demo juga tampil di halaman login sebagai pilihan dropdown yang mengisi email dan kata sandi, tetapi **hanya bila `APP_ENV=local`**.
 
 > Jangan jalankan seeder demo di server produksi.
 

@@ -125,7 +125,7 @@ User yang sudah login dan membuka `/login` dialihkan oleh `redirectUsersTo` di `
 | **Tabel** | W `districts`, `categories`, `users` (akun demo) |
 | **Tes** | `ExampleTest::test_demo_seeder_builds_a_usable_dataset` |
 
-**Akun demo** (`password`): `kabupaten@wadulin.test`, `patrang@wadulin.test`, `warga@wadulin.test`. Factory state: `User::factory()->adminKecamatan($district)`, `->adminKabupaten()`.
+**Akun demo** (`password`): `kabupaten@wadulin.test`, `patrang@wadulin.test`, `lapangan.patrang@wadulin.test` (petugas lapangan; pola sama untuk 31 kecamatan), `warga@wadulin.test`. Factory state: `User::factory()->adminKecamatan($district)`, `->adminKabupaten()`.
 
 **Kontrak ke orang lain:** `District` dan `Category` dipakai semua modul. Mengubah kolomnya harus diumumkan.
 

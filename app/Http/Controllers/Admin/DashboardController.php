@@ -54,6 +54,8 @@ class DashboardController extends Controller
             'dueSoon' => $dueSoon,
             'perCategory' => $perCategory,
             'districtRanking' => $user->isAdminKabupaten() ? $this->districtRanking() : collect(),
+            'notifications' => $user->notifications()->latest()->limit(5)->get(),
+            'unreadNotificationCount' => $user->unreadNotifications()->count(),
         ]);
     }
 

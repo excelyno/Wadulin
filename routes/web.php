@@ -47,10 +47,11 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
     Route::post('/register', [RegisteredUserController::class, 'store'])->name('register.store')->middleware('throttle:5,1');
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store')->middleware('throttle:5,1');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])->name('login.store')->middleware('throttle:30,1'); // rem kasar per IP; batas per akun ada di controller
 });
 
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout')->middleware('auth');
+Route::post('/notifikasi/baca', ReadNotificationsController::class)->name('notifikasi.read')->middleware('auth');
 
 /*
 |--------------------------------------------------------------------------
@@ -61,11 +62,10 @@ Route::middleware(['auth', 'role:masyarakat'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/pengaduan', [ComplaintController::class, 'index'])->name('pengaduan.index');
     Route::get('/pengaduan/buat', [ComplaintController::class, 'create'])->name('pengaduan.create');
-    Route::post('/pengaduan', [ComplaintController::class, 'store'])->name('pengaduan.store')->middleware('throttle:5,60');
+    Route::post('/pengaduan', [ComplaintController::class, 'store'])->name('pengaduan.store')->middleware('throttle:30,60'); // rem kasar; batas 5 laporan/jam ada di controller
     Route::get('/pengaduan/{complaint}', [ComplaintController::class, 'show'])->name('pengaduan.show');
     Route::patch('/pengaduan/{complaint}/batal', ComplaintCancellationController::class)->name('pengaduan.cancel');
     Route::post('/pengaduan/{complaint}/penilaian', ComplaintRatingController::class)->name('pengaduan.rating');
-    Route::post('/notifikasi/baca', ReadNotificationsController::class)->name('notifikasi.read');
 });
 
 /*
@@ -109,7 +109,7 @@ $adminComplaintRoutes = function (): void {
         ->parameters(['qr' => 'qrLocation']);
 };
 
-Route::middleware(['auth', 'role:admin_kecamatan'])                                                                                                        
+Route::middleware(['auth', 'role:admin_kecamatan'])
     ->prefix('kecamatan')
     ->name('kecamatan.')
     ->group($adminComplaintRoutes);

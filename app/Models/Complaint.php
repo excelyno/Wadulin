@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AttachmentType;
 use App\Enums\ComplaintStatus;
 use App\Enums\UserRole;
 use Database\Factories\ComplaintFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -182,6 +184,47 @@ class Complaint extends Model
     }
 
     /**
+     * Task counters for a field officer's panel, in one query.
+     *
+     * @return array{dikerjakan: int, menunggu: int, selesai: int}
+     */
+    public static function taskCountsFor(User $officer): array
+    {
+        $counts = static::query()
+            ->assignedTo($officer)
+            ->toBase()
+            ->selectRaw('status, count(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        return [
+            'dikerjakan' => (int) ($counts[ComplaintStatus::Diproses->value] ?? 0),
+            'menunggu' => (int) ($counts[ComplaintStatus::MenungguVerifikasi->value] ?? 0),
+            'selesai' => (int) ($counts[ComplaintStatus::Selesai->value] ?? 0),
+        ];
+    }
+
+    /**
+     * Field result photos split into the latest submission and earlier rounds that
+     * were sent back for revision, so an audit never mixes rejected and new proof.
+     *
+     * @return array{latest: Collection<int, ComplaintAttachment>, earlier: Collection<int, ComplaintAttachment>}
+     */
+    public function fieldPhotoRounds(): array
+    {
+        $photos = $this->attachments->filter(fn (ComplaintAttachment $photo): bool => $photo->type === AttachmentType::Hasil);
+        $submittedAt = $this->field_result_submitted_at;
+
+        if ($submittedAt === null) {
+            return ['latest' => $photos->values(), 'earlier' => collect()];
+        }
+
+        [$latest, $earlier] = $photos->partition(fn (ComplaintAttachment $photo): bool => $photo->created_at->gte($submittedAt));
+
+        return ['latest' => $latest->values(), 'earlier' => $earlier->values()];
+    }
+
+    /**
      * Was this complaint handed to a field officer?
      */
     public function isAssigned(): bool
@@ -214,8 +257,8 @@ class Complaint extends Model
      */
     public function assignTo(User $officer, User $actor): void
     {
-        if ($this->status !== ComplaintStatus::Pending) {
-            throw new InvalidArgumentException('Hanya pengaduan berstatus Pending yang dapat ditugaskan.');
+        if (! in_array($this->status, [ComplaintStatus::Pending, ComplaintStatus::Diproses], true)) {
+            throw new InvalidArgumentException('Hanya pengaduan berstatus Pending atau Diproses yang dapat ditugaskan.');
         }
 
         if ($officer->role !== UserRole::Petugas) {

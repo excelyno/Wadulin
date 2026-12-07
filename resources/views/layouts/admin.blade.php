@@ -49,9 +49,6 @@
                     @endif
                 @endforeach
             </nav>
-            <div class="hidden border-t border-white/10 px-5 py-4 text-xs text-white/60 lg:block">
-                <a href="{{ route('beranda') }}" class="hover:text-white hover:underline">Lihat situs publik ↗</a>
-            </div>
         </aside>
 
         <div class="min-w-0 flex-1">
@@ -61,16 +58,7 @@
                     <input id="global-search" name="q" value="{{ request('q') }}" placeholder="Cari kode tiket atau judul"
                            class="w-full rounded-md border border-line bg-paper px-3 py-2 text-sm">
                 </form>
-                <div class="flex shrink-0 items-center gap-3">
-                    <span class="hidden text-right sm:block">
-                        <span class="block text-sm font-semibold">{{ $user->name }}</span>
-                        <span class="block text-xs text-ink-700">{{ $user->role->label() }}</span>
-                    </span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="btn btn-secondary py-2">Keluar</button>
-                    </form>
-                </div>
+                <x-account-menu :user="$user" class="shrink-0" />
             </header>
 
             <main class="px-5 py-6 sm:px-8">

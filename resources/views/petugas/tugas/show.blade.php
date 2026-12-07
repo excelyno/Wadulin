@@ -1,7 +1,7 @@
 @extends('layouts.petugas')
 
 @php
-    $fieldPhotos = $complaint->attachments->filter(fn ($a) => $a->type === \App\Enums\AttachmentType::Hasil);
+    $fieldRounds = $complaint->fieldPhotoRounds();
     $proofPhotos = $complaint->attachments->filter(fn ($a) => $a->type === \App\Enums\AttachmentType::Bukti);
     $mapsUrl = 'https://www.google.com/maps/dir/?api=1&destination='.$complaint->latitude.','.$complaint->longitude;
 @endphp
@@ -60,19 +60,21 @@
         </section>
     @endif
 
-    @if ($fieldPhotos->isNotEmpty())
-        <section class="panel mt-4 p-4">
-            <h2 class="font-semibold">Bukti hasil kerja</h2>
-            <div class="mt-3 grid grid-cols-2 gap-3">
-                @foreach ($fieldPhotos as $photo)
-                    <a href="{{ Storage::disk('public')->url($photo->file_path) }}" target="_blank" rel="noopener">
-                        <img src="{{ Storage::disk('public')->url($photo->file_path) }}" alt="Foto hasil {{ $complaint->ticket_code }}"
-                             class="aspect-square w-full rounded-md object-cover">
-                    </a>
-                @endforeach
-            </div>
-        </section>
-    @endif
+    @foreach (['Bukti hasil kerja' => $fieldRounds['latest'], 'Foto sebelumnya (dikembalikan untuk revisi)' => $fieldRounds['earlier']] as $heading => $fieldPhotos)
+        @if ($fieldPhotos->isNotEmpty())
+            <section class="panel mt-4 p-4">
+                <h2 class="font-semibold">{{ $heading }}</h2>
+                <div class="mt-3 grid grid-cols-2 gap-3">
+                    @foreach ($fieldPhotos as $photo)
+                        <a href="{{ Storage::disk('public')->url($photo->file_path) }}" target="_blank" rel="noopener">
+                            <img src="{{ Storage::disk('public')->url($photo->file_path) }}" alt="Foto hasil {{ $complaint->ticket_code }}"
+                                 class="aspect-square w-full rounded-md object-cover">
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        @endif
+    @endforeach
 
     @if ($canSubmit)
         <section class="panel mt-4 p-4">
@@ -88,9 +90,9 @@
                 </div>
                 <div>
                     <label for="photos" class="field-label">Foto hasil kerja (minimal 1)</label>
-                    <input id="photos" type="file" name="photos[]" accept="image/*" multiple required
+                    <input id="photos" type="file" name="photos[]" accept="image/*" multiple required data-compress
                            class="field-input mt-1 text-sm">
-                    <p class="field-hint">Format jpg, png, atau webp. Maksimal 5 foto, 2 MB per foto.</p>
+                    <p class="field-hint">Format jpg, png, atau webp. Maksimal 5 foto. Foto besar dikecilkan otomatis.</p>
                 </div>
                 <button class="btn btn-primary w-full">Kirim hasil kerja</button>
             </form>

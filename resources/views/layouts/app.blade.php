@@ -9,8 +9,6 @@
     if ($user?->role === \App\Enums\UserRole::Masyarakat) {
         $navItems[] = ['route' => 'dashboard', 'label' => 'Dashboard'];
         $navItems[] = ['route' => 'pengaduan.index', 'label' => 'Pengaduan saya', 'active' => 'pengaduan.index'];
-    } elseif ($user) {
-        $navItems[] = ['route' => $user->role->homeRoute(), 'label' => 'Panel petugas'];
     }
 @endphp
 <!DOCTYPE html>
@@ -26,6 +24,16 @@
 </head>
 <body class="flex min-h-screen flex-col antialiased">
     <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[2000] focus:bg-accent-500 focus:px-3 focus:py-2 focus:font-semibold">Langsung ke konten</a>
+
+    @if ($user?->role->isOfficer())
+        {{-- Staf boleh melihat situs publik seperti warga, tapi selalu tahu jalan pulang ke panelnya. --}}
+        <div class="bg-primary-600 text-sm text-white" role="note">
+            <div class="container-page flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
+                <span>Kamu masuk sebagai <strong>{{ $user->role->label() }}</strong>. Ini tampilan situs publik untuk warga.</span>
+                <a href="{{ route($user->role->homeRoute()) }}" class="font-semibold underline underline-offset-4">Kembali ke panel →</a>
+            </div>
+        </div>
+    @endif
 
     <div class="bg-ink-900 text-xs text-white/80">
         <div class="container-page py-1.5">Layanan pengaduan resmi Pemerintah Kabupaten Jember</div>
@@ -51,11 +59,7 @@
 
             <div class="hidden items-center gap-2 lg:flex">
                 @auth
-                    <span class="text-sm text-ink-700">{{ $user->name }}</span>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button class="btn btn-secondary py-2">Keluar</button>
-                    </form>
+                    <x-account-menu :user="$user" on-public-site />
                 @else
                     <a href="{{ route('login') }}" class="px-3 py-2 text-sm font-semibold text-ink-900 hover:underline">Masuk</a>
                     <a href="{{ route('pengaduan.create') }}" class="btn btn-primary py-2">Buat pengaduan</a>
@@ -71,10 +75,7 @@
                         @endforeach
                         <div class="flex gap-2 py-3">
                             @auth
-                                <form method="POST" action="{{ route('logout') }}">
-                                    @csrf
-                                    <button class="btn btn-secondary">Keluar ({{ $user->name }})</button>
-                                </form>
+                                <x-account-menu :user="$user" on-public-site />
                             @else
                                 <a href="{{ route('login') }}" class="btn btn-secondary">Masuk</a>
                                 <a href="{{ route('pengaduan.create') }}" class="btn btn-primary">Buat pengaduan</a>
@@ -110,7 +111,9 @@
             <div>
                 <p class="font-semibold">Layanan</p>
                 <ul class="mt-2 space-y-1.5 text-ink-700">
-                    <li><a href="{{ route('pengaduan.create') }}" class="hover:underline">Buat pengaduan</a></li>
+                    @can('create-complaint')
+                        <li><a href="{{ route('pengaduan.create') }}" class="hover:underline">Buat pengaduan</a></li>
+                    @endcan
                     <li><a href="{{ route('lacak') }}" class="hover:underline">Lacak tiket</a></li>
                     <li><a href="{{ route('peta') }}" class="hover:underline">Peta aduan</a></li>
                 </ul>

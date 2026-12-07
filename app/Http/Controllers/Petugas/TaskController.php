@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Petugas;
 
-use App\Enums\ComplaintStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Complaint;
 use Illuminate\Http\Request;
@@ -31,14 +30,7 @@ class TaskController extends Controller
 
         return view('petugas.tugas.index', [
             'tasks' => $tasks,
-            'counts' => [
-                'dikerjakan' => Complaint::query()->assignedTo($officer)
-                    ->where('status', ComplaintStatus::Diproses)->count(),
-                'menunggu' => Complaint::query()->assignedTo($officer)
-                    ->where('status', ComplaintStatus::MenungguVerifikasi)->count(),
-                'selesai' => Complaint::query()->assignedTo($officer)
-                    ->where('status', ComplaintStatus::Selesai)->count(),
-            ],
+            'counts' => Complaint::taskCountsFor($officer),
         ]);
     }
 

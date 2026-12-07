@@ -41,6 +41,7 @@ class SubmitComplaintResultRequest extends FormRequest
             'photos.*.image' => 'File harus berupa gambar.',
             'photos.*.mimes' => 'Foto harus berformat jpg, png, atau webp.',
             'photos.*.max' => 'Ukuran foto maksimal 2 MB.',
+            'photos.*.uploaded' => 'Foto gagal diunggah, kemungkinan terlalu besar. Pilih foto lain atau kecilkan ukurannya.',
         ];
     }
 

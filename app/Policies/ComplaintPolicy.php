@@ -68,17 +68,19 @@ class ComplaintPolicy
         return match ($user->role) {
             UserRole::AdminKecamatan => $complaint->district_id === $user->district_id
                 && $complaint->status === ComplaintStatus::Pending,
-            UserRole::AdminKabupaten => $complaint->isEscalated(),
+            UserRole::AdminKabupaten => $complaint->isEscalated()
+                && $complaint->status === ComplaintStatus::Pending,
             UserRole::Petugas, UserRole::Masyarakat => false,
         };
     }
 
     /**
-     * Hand a pending complaint to a field officer of the same district.
+     * Hand a pending complaint to a field officer of the same district, or
+     * reassign one in progress (e.g. the officer was deactivated or moved).
      */
     public function assign(User $user, Complaint $complaint): bool
     {
-        if ($complaint->status !== ComplaintStatus::Pending) {
+        if (! in_array($complaint->status, [ComplaintStatus::Pending, ComplaintStatus::Diproses], true)) {
             return false;
         }
 

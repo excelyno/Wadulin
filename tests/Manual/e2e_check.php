@@ -129,7 +129,7 @@ function patch(Client $client, string $url, array $form): int
 echo "=== PERSIAPAN ===\n";
 $patrang = District::where('name', 'Patrang')->firstOrFail();
 $adminKec = User::where('email', 'patrang@wadulin.test')->firstOrFail();
-$lapangan = User::where('email', 'lapangan@wadulin.test')->firstOrFail();
+$lapangan = User::where('email', 'lapangan.patrang@wadulin.test')->firstOrFail();
 $warga = User::where('email', 'warga@wadulin.test')->firstOrFail();
 echo "admin kecamatan : {$adminKec->name}\n";
 echo "petugas lapangan: {$lapangan->name} (role {$lapangan->role->value})\n";
@@ -148,7 +148,7 @@ $ticket = $complaint->ticket_code;
 echo "pengaduan uji   : {$ticket} (status {$complaint->status->value})\n\n";
 
 $admin = session($base, 'patrang@wadulin.test', 'password');
-$petugas = session($base, 'lapangan@wadulin.test', 'password');
+$petugas = session($base, 'lapangan.patrang@wadulin.test', 'password');
 
 echo "=== LANGKAH 1: ADMIN KECAMATAN MENUGASKAN PETUGAS ===\n";
 [$status, $body] = get($admin, "$base/kecamatan/pengaduan/{$ticket}");

@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T00:00:00Z",
+  "title": "Design System: WADULIN",
+  "extensions": {
+    "colorMeta": {
+      "primary-600": { "role": "primary", "displayName": "Pink Bupati", "canonical": "#c2185b", "tonalRamp": ["#3d0a1e", "#740d37", "#9c1249", "#c2185b", "#e0457f", "#f58cb2", "#ffd9e6", "#fff1f6"] },
+      "primary-700": { "role": "primary", "displayName": "Pink Tua", "canonical": "#9c1249" },
+      "primary-800": { "role": "primary", "displayName": "Pink Malam", "canonical": "#740d37" },
+      "primary-50": { "role": "primary", "displayName": "Pink Embun", "canonical": "#fff1f6" },
+      "coral": { "role": "primary", "displayName": "Koral Fajar", "canonical": "#ff4f8b", "tonalRamp": ["#5c0f2a", "#991a47", "#d62d68", "#ff4f8b", "#ff7aa8", "#ffa6c5", "#ffd1e1", "#fff0f5"] },
+      "accent-500": { "role": "secondary", "displayName": "Kuning Fokus", "canonical": "#ffcc00", "tonalRamp": ["#4d3d00", "#806600", "#b38f00", "#ffcc00", "#ffd633", "#ffe066", "#ffeb99", "#fff7d6"] },
+      "ink-900": { "role": "neutral", "displayName": "Plum Tinta", "canonical": "#2a0f1c", "tonalRamp": ["#2a0f1c", "#432030", "#5c3a4a", "#7a5868", "#9a7b89", "#bba2ad", "#ddcbd3", "#f5eef1"] },
+      "ink-700": { "role": "neutral", "displayName": "Plum Redup", "canonical": "#5c3a4a" },
+      "paper": { "role": "neutral", "displayName": "Kertas", "canonical": "#fdf7f9" },
+      "line": { "role": "neutral", "displayName": "Garis", "canonical": "#eedbe3" },
+      "sky": { "role": "neutral", "displayName": "Langit", "canonical": "#fff6f9" },
+      "dawn": { "role": "neutral", "displayName": "Fajar", "canonical": "#ffe6ef" },
+      "sea": { "role": "neutral", "displayName": "Laut", "canonical": "#ffc9dc" },
+      "map-water": { "role": "neutral", "displayName": "Air Peta", "canonical": "#dce7e2" },
+      "status-pending": { "role": "status", "displayName": "Status Pending", "canonical": "#b45309" },
+      "status-diproses": { "role": "status", "displayName": "Status Diproses", "canonical": "#1d4ed8" },
+      "status-menunggu-verifikasi": { "role": "status", "displayName": "Status Menunggu Verifikasi", "canonical": "#7c3aed" },
+      "status-selesai": { "role": "status", "displayName": "Status Selesai", "canonical": "#15803d" },
+      "status-ditolak": { "role": "status", "displayName": "Status Ditolak", "canonical": "#b91c1c" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Satu judul halaman (h1)." },
+      "headline": { "displayName": "Headline", "purpose": "Judul bagian utama (h2)." },
+      "title": { "displayName": "Title", "purpose": "Judul bagian daftar di atas garis plum." },
+      "body": { "displayName": "Body", "purpose": "Paragraf dan metadata." },
+      "label": { "displayName": "Label", "purpose": "Label field, label tahap, judul item." },
+      "mono": { "displayName": "Mono", "purpose": "Kode tiket dan hitungan langsung." }
+    },
+    "shadows": [
+      { "name": "angkat-aksi", "value": "0 6px 16px -6px rgb(116 13 55 / 0.45)", "purpose": "Hanya tombol utama." },
+      { "name": "tooltip-melayang", "value": "0 8px 24px -8px rgb(42 15 28 / 0.5)", "purpose": "Tooltip titik cakrawala." },
+      { "name": "panel-peta", "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)", "purpose": "Legenda dan panel aktivitas di atas peta." },
+      { "name": "fokus", "value": "outline: 3px solid #ffcc00; box-shadow: 0 0 0 5px #2a0f1c", "purpose": "Satu gaya fokus untuk semua elemen interaktif." }
+    ],
+    "motion": [
+      { "name": "ease-cakrawala", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Masuknya garis dan titik cakrawala." },
+      { "name": "horizon-draw", "value": "1.4s ease-cakrawala, sekali", "purpose": "Garis tergambar dari kiri." },
+      { "name": "horizon-rise", "value": "0.9s ease-cakrawala, jeda 0.6s + 35ms per titik", "purpose": "Titik naik berurutan." },
+      { "name": "horizon-sway", "value": "5.5s ease-in-out infinite, 3px", "purpose": "Ayunan pelan titik setelah naik." },
+      { "name": "horizon-tremble", "value": "0.45s steps(2) infinite, 1px", "purpose": "Getar titik lewat batas waktu." },
+      { "name": "live-dot", "value": "2s ease-in-out infinite", "purpose": "Denyut indikator Langsung." },
+      { "name": "live-map-pulse", "value": "1.8s ease-out, 3 kali", "purpose": "Riak titik peta baru." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tombol Utama",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Aksi utama, misalnya Buat pengaduan.",
+      "html": "<button class=\"ds-btn-primary\">Buat pengaduan</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 8px; background: var(--color-primary-600, #c2185b); color: #fff; padding: 10px 16px; border: 0; border-radius: 6px; font: 600 0.875rem/1.25rem 'Public Sans', sans-serif; box-shadow: 0 6px 16px -6px rgb(116 13 55 / 0.45); transition: background-color .15s; cursor: pointer; } .ds-btn-primary:hover { background: var(--color-primary-700, #9c1249); } .ds-btn-primary:focus-visible { outline: 3px solid #ffcc00; outline-offset: 0; box-shadow: 0 0 0 5px #2a0f1c; }"
+    },
+    {
+      "name": "Tombol Sekunder",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Aksi pendamping.",
+      "html": "<button class=\"ds-btn-secondary\">Batal</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; background: #fff; color: #2a0f1c; padding: 10px 16px; border: 1px solid rgb(42 15 28 / 0.25); border-radius: 6px; font: 600 0.875rem/1.25rem 'Public Sans', sans-serif; transition: background-color .15s; cursor: pointer; } .ds-btn-secondary:hover { background: #fdf7f9; } .ds-btn-secondary:focus-visible { outline: 3px solid #ffcc00; box-shadow: 0 0 0 5px #2a0f1c; }"
+    },
+    {
+      "name": "Form Lacak",
+      "kind": "input",
+      "refersTo": "field-input",
+      "description": "Input kode tiket mono yang menempel pada tombol plum.",
+      "html": "<form class=\"ds-track\"><label class=\"ds-track-label\" for=\"ds-kode\">Sudah punya kode tiket?</label><div class=\"ds-track-row\"><input id=\"ds-kode\" class=\"ds-track-input\" placeholder=\"WDL-2026-000123\"><button class=\"ds-track-btn\">Lacak</button></div></form>",
+      "css": ".ds-track { max-width: 24rem; font-family: 'Public Sans', sans-serif; color: #2a0f1c; } .ds-track-label { display: block; font-size: .875rem; font-weight: 600; } .ds-track-row { display: flex; margin-top: 6px; } .ds-track-input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid rgb(42 15 28 / 0.3); border-right: 0; border-radius: 6px 0 0 6px; background: #fff; font: 0.875rem 'IBM Plex Mono', monospace; text-transform: uppercase; } .ds-track-input:focus-visible { outline: 3px solid #ffcc00; box-shadow: 0 0 0 5px #2a0f1c; } .ds-track-btn { padding: 0 16px; border: 1px solid #2a0f1c; border-radius: 0 6px 6px 0; background: #2a0f1c; color: #fff; font-weight: 600; font-size: .875rem; cursor: pointer; } .ds-track-btn:hover { background: #5c3a4a; } .ds-track-btn:focus-visible { outline: 3px solid #ffcc00; box-shadow: 0 0 0 5px #2a0f1c; }"
+    },
+    {
+      "name": "Lencana Status",
+      "kind": "chip",
+      "description": "Status aduan dengan titik berwarna hexColor().",
+      "html": "<span class=\"ds-badge\"><span class=\"ds-badge-dot\"></span>Selesai</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid #86efac; border-radius: 4px; background: #f0fdf4; color: #14532d; font: 600 .75rem/1rem 'Public Sans', sans-serif; } .ds-badge-dot { width: 8px; height: 8px; border-radius: 9999px; background: #15803d; }"
+    },
+    {
+      "name": "Navigasi",
+      "kind": "nav",
+      "description": "Header putih bergaris bawah pink 4px; tautan aktif bergaris bawah pink.",
+      "html": "<nav class=\"ds-nav\"><strong>WADULIN</strong><a href=\"#\" class=\"is-active\">Lacak tiket</a><a href=\"#\">Peta aduan</a><a href=\"#\">Bantuan</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 24px; padding: 16px 24px; background: #fff; border-bottom: 4px solid #c2185b; font: .875rem 'Public Sans', sans-serif; color: #2a0f1c; } .ds-nav a { color: #5c3a4a; text-decoration: none; } .ds-nav a:hover, .ds-nav a.is-active { color: #2a0f1c; text-decoration: underline; text-decoration-color: #c2185b; text-decoration-thickness: 2px; text-underline-offset: 6px; } .ds-nav a:focus-visible { outline: 3px solid #ffcc00; box-shadow: 0 0 0 5px #2a0f1c; }"
+    },
+    {
+      "name": "Baris Aduan",
+      "kind": "card",
+      "description": "Baris daftar bergaris tipis, bukan kartu: kode mono, judul, metadata.",
+      "html": "<a class=\"ds-row\" href=\"#\"><span class=\"ds-row-code\">WDL-2026-000004</span><span><span class=\"ds-row-title\">Jalan berlubang di depan sekolah</span><span class=\"ds-row-meta\">Jalan · Kec. Mumbulsari · 4 hari yang lalu</span></span></a>",
+      "css": ".ds-row { display: grid; grid-template-columns: 11rem 1fr; gap: 4px 24px; padding: 16px 8px; border-bottom: 1px solid #eedbe3; color: #2a0f1c; text-decoration: none; font-family: 'Public Sans', sans-serif; } .ds-row:hover { background: #fff1f6; } .ds-row-code { font: 500 .75rem 'IBM Plex Mono', monospace; color: #5c3a4a; padding-top: 4px; } .ds-row-title { display: block; font-weight: 600; } .ds-row-meta { display: block; font-size: .875rem; color: #5c3a4a; }"
+    },
+    {
+      "name": "Garis Cakrawala",
+      "kind": "custom",
+      "description": "Signature: pita dawn berisi titik aduan di atas garis plum, pita sea berisi tahap.",
+      "html": "<div class=\"ds-hz\"><div class=\"ds-hz-sky\"><span class=\"ds-hz-dot\" style=\"left:10%\"></span><span class=\"ds-hz-dot ds-late\" style=\"left:35%;bottom:14px\"></span><span class=\"ds-hz-dot ds-done\" style=\"left:80%\"></span></div><div class=\"ds-hz-line\"></div><ol class=\"ds-hz-sea\"><li>Masuk 23</li><li>Ditangani 51</li><li>Verifikasi 6</li><li>Selesai 24</li></ol></div>",
+      "css": ".ds-hz { font: .875rem 'Public Sans', sans-serif; color: #2a0f1c; } .ds-hz-sky { position: relative; height: 64px; background: #ffe6ef; } .ds-hz-dot { position: absolute; bottom: 6px; width: 12px; height: 12px; border-radius: 9999px; background: #ff4f8b; box-shadow: 0 0 0 4px #ffe6ef; animation: ds-sway 5.5s ease-in-out infinite; } .ds-hz-dot.ds-done { background: #2a0f1c; } .ds-hz-dot.ds-late { width: 16px; height: 16px; background: #fff6f9; border: 2px solid #b91c1c; box-shadow: none; } .ds-hz-line { height: 1px; background: #2a0f1c; transform-origin: left; animation: ds-draw 1.4s cubic-bezier(0.16,1,0.3,1) both; } .ds-hz-sea { display: grid; grid-template-columns: repeat(4,1fr); margin: 0; padding: 0 0 24px; list-style: none; background: #ffc9dc; } .ds-hz-sea li { padding: 12px 0 0 8px; border-left: 1px solid #2a0f1c; font-weight: 600; } @keyframes ds-draw { from { transform: scaleX(0); } } @keyframes ds-sway { 50% { transform: translateY(-3px); } } @media (prefers-reduced-motion: reduce) { .ds-hz-line, .ds-hz-dot { animation: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Fajar Papuma",
+    "overview": "Halaman dibangun seperti fajar di pantai Papuma: langit pink pucat yang datar, satu garis cakrawala tipis berwarna plum, dan laut pink yang lebih pekat di bawahnya. Lapisan warna datar bertingkat menggantikan gradasi; kedalaman datang dari urutan pita warna, bukan dari bayangan. Data hadir sebagai titik bulat kecil, dan titik itulah satu-satunya bentuk data di sistem ini: di garis cakrawala, di legenda peta, di lencana status, di langkah-langkah.\n\nNadanya minimalis, profesional, dan hidup lewat gerak yang hemat. Judul display besar dan rapat, isi tenang dan mudah dibaca di ponsel murah. Pink tua adalah suara aksi, plum adalah tinta, kuning hanya muncul sebagai cincin fokus. Sistem menolak pola hero portal pemerintah (judul kiri, kotak kanan, deretan kartu statistik) dan memilih garis serta daftar bergaris tipis.",
+    "keyCharacteristics": [
+      "Pita warna datar bertingkat (sky, dawn, sea) tanpa gradasi.",
+      "Garis tipis 1px plum sebagai struktur: cakrawala, pembatas judul bagian, tanda tahap.",
+      "Titik bulat sebagai satu-satunya bentuk data.",
+      "Display Bricolage Grotesque ekstra tebal dengan tracking rapat; isi Public Sans; kode tiket IBM Plex Mono.",
+      "Gerak sekali jalan, tenang, dan berhenti total saat `prefers-reduced-motion`."
+    ],
+    "rules": [
+      { "name": "The Satu Kuning Rule", "body": "Kuning hanya berarti \"fokus keyboard di sini\". Tidak pernah jadi latar, ikon, atau sorotan isi.", "section": "colors" },
+      { "name": "The Pita Datar Rule", "body": "Kedalaman latar dibuat dengan pita warna datar bertingkat (sky, dawn, sea). Tidak ada gradasi, apalagi teks bergradasi.", "section": "colors" },
+      { "name": "The Display Hanya Judul Rule", "body": "Bricolage Grotesque hanya untuk h1 dan h2. Judul item, label, dan isi selalu Public Sans.", "section": "typography" },
+      { "name": "The Kode Itu Mono Rule", "body": "Setiap kode tiket tampil dalam IBM Plex Mono, di mana pun muncul.", "section": "typography" },
+      { "name": "The Datar Kecuali Melayang Rule", "body": "Permukaan di alur halaman tidak berbayang. Bayangan hanya untuk sesuatu yang menumpang di atas konten lain, plus tombol aksi utama.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do pakai pink Bupati (primary-600) untuk aksi utama dan hanya satu aksi utama per kelompok.",
+      "Do tampilkan data sebagai titik bulat, dengan warna status dari `ComplaintStatus::hexColor()`.",
+      "Do pisahkan bagian dengan pita latar datar atau garis plum 1px, bukan kartu.",
+      "Do tulis kode tiket dalam IBM Plex Mono.",
+      "Do matikan semua animasi di bawah `prefers-reduced-motion`."
+    ],
+    "donts": [
+      "Don't pakai gradasi latar atau teks bergradasi; langit dan laut adalah pita datar.",
+      "Don't pakai kuning selain untuk cincin fokus.",
+      "Don't bangun hero portal pemerintah (judul kiri, kotak kanan, deretan kartu statistik); statistik ditulis sebagai satu baris fakta.",
+      "Don't beri bayangan pada permukaan yang tidak melayang.",
+      "Don't pakai Bricolage Grotesque untuk isi, label, atau judul item."
+    ]
+  }
+}

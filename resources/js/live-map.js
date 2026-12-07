@@ -22,6 +22,7 @@
 const JEMBER_CENTER = [-8.1724, 113.7008];
 const POLL_INTERVAL_MS = 20000;
 const PULSE_DURATION_MS = 6000;
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const STEPS = [
     ['pending', 'Masuk'],
     ['diproses', 'Diproses'],
@@ -147,6 +148,21 @@ function initLiveMap(root) {
         });
         const ring = L.marker([data.lat, data.lng], { icon, interactive: false, keyboard: false }).addTo(effectLayer);
         setTimeout(() => effectLayer.removeLayer(ring), PULSE_DURATION_MS);
+    }
+
+    /** Titik tumbuh bersama saat peta pertama kali terisi. */
+    function growIn(markers) {
+        if (REDUCED_MOTION || !markers.length) return;
+        const targets = markers.map((marker) => marker.getRadius());
+        const start = performance.now();
+        const step = (now) => {
+            const progress = Math.min(1, (now - start) / 700);
+            const eased = 1 - (1 - progress) ** 3;
+            markers.forEach((marker, index) => marker.setRadius(targets[index] * eased));
+            if (progress < 1) requestAnimationFrame(step);
+        };
+        markers.forEach((marker) => marker.setRadius(0));
+        requestAnimationFrame(step);
     }
 
     function popupContent(data) {
@@ -309,6 +325,8 @@ function initLiveMap(root) {
             if (!state.firstLoad) pulse(data);
         });
 
+        if (state.firstLoad) growIn([...state.markers.values()].map(({ marker }) => marker));
+
         state.markers.forEach(({ marker }, ticket) => {
             if (seen.has(ticket)) return;
             pinLayer.removeLayer(marker);
@@ -441,6 +459,21 @@ function initLiveMap(root) {
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) clearTimeout(state.timer);
         else refresh();
+    });
+
+    // Dipicu dari luar (mis. titik cakrawala beranda) untuk menyorot satu tiket di peta.
+    root.addEventListener('live-map:focus', (event) => {
+        const entry = state.markers.get(event.detail.ticket);
+        if (!entry) return;
+        if (isAdmin) {
+            select(event.detail.ticket, { pan: true });
+            return;
+        }
+        map.once('moveend', () => {
+            entry.marker.openPopup();
+            pulse(entry.data);
+        });
+        map.flyTo(entry.marker.getLatLng(), Math.max(map.getZoom(), 14), { animate: !REDUCED_MOTION, duration: 1.1 });
     });
 
     setInterval(renderUpdated, 5000);

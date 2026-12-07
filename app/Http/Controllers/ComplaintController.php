@@ -9,14 +9,22 @@ use App\Models\Category;
 use App\Models\Complaint;
 use App\Models\District;
 use App\Models\QrLocation;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
+use Throwable;
 
 class ComplaintController extends Controller
 {
+    /**
+     * Successful complaints one citizen may send per hour.
+     */
+    private const MAX_COMPLAINTS_PER_HOUR = 5;
+
     public function index(Request $request): View
     {
         $status = ComplaintStatus::tryFrom($request->string('status')->toString());
@@ -50,7 +58,19 @@ class ComplaintController extends Controller
     {
         $user = $request->user();
 
-        $complaint = DB::transaction(function () use ($request, $user): Complaint {
+        // Hanya laporan yang lolos validasi yang dihitung, jadi salah isi tidak mengunci warga.
+        $rateLimitKey = 'pengaduan:'.$user->id;
+
+        if (RateLimiter::tooManyAttempts($rateLimitKey, self::MAX_COMPLAINTS_PER_HOUR)) {
+            $minutes = (int) ceil(RateLimiter::availableIn($rateLimitKey) / 60);
+
+            return back()->withInput()->withErrors([
+                'pengaduan' => 'Kamu sudah mengirim '.self::MAX_COMPLAINTS_PER_HOUR." pengaduan dalam satu jam. Coba lagi dalam {$minutes} menit.",
+            ]);
+        }
+
+        // Dua laporan bersamaan bisa mendapat nomor tiket yang sama; ulangi dengan nomor baru.
+        $complaint = retry(3, fn (): Complaint => DB::transaction(function () use ($request, $user): Complaint {
             $complaint = Complaint::create([
                 ...$request->safe()->except('photos'),
                 'ticket_code' => Complaint::nextTicketCode(),
@@ -76,7 +96,9 @@ class ComplaintController extends Controller
             }
 
             return $complaint;
-        });
+        }), 0, fn (Throwable $exception): bool => $exception instanceof UniqueConstraintViolationException);
+
+        RateLimiter::hit($rateLimitKey, 3600);
 
         return redirect()
             ->route('pengaduan.show', $complaint)

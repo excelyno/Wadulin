@@ -21,8 +21,7 @@
                 </div>
                 <div>
                     <label for="password" class="field-label">Kata sandi</label>
-                    <input type="password" name="password" id="password" autocomplete="current-password" required
-                           @class(['field-input', 'field-input-invalid' => $errors->has('password')])>
+                    <x-password-input name="password" autocomplete="current-password" required :invalid="$errors->has('password')" />
                     @error('password')<p class="field-error">{{ $message }}</p>@enderror
                 </div>
                 <label class="flex items-center gap-2 text-sm">
@@ -35,24 +34,39 @@
             <p class="mt-6 text-sm text-ink-700">Belum punya akun? <a href="{{ route('register') }}" class="link">Daftar sebagai warga</a></p>
         </div>
 
-        @if (app()->isLocal())
+        @if ($demoAccounts->isNotEmpty())
             <aside class="panel h-fit p-5 text-sm">
                 <h2 class="font-bold">Akun demo</h2>
                 <p class="mt-1 text-ink-700">Hanya tampil di mode <code class="font-mono">local</code>. Semua kata sandi: <code class="font-mono font-semibold">password</code></p>
-                <table class="mt-4 w-full text-left">
-                    <thead class="text-xs text-ink-700">
-                        <tr><th class="pb-2 font-medium">Peran</th><th class="pb-2 font-medium">Email</th></tr>
-                    </thead>
-                    <tbody class="divide-y divide-line">
-                        @foreach ([['Warga', 'warga@wadulin.test'], ['Admin Kecamatan (Patrang)', 'patrang@wadulin.test'], ['Admin Kabupaten', 'kabupaten@wadulin.test']] as [$role, $email])
-                            <tr>
-                                <td class="py-2 pr-3">{{ $role }}</td>
-                                <td class="py-2 font-mono">{{ $email }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <label for="demo-account" class="field-label mt-4">Pilih akun untuk mengisi form</label>
+                <select id="demo-account" class="field-input mt-1" data-demo-password="password">
+                    <option value="">Pilih akun…</option>
+                    @foreach ($demoAccounts as $roleLabel => $accounts)
+                        <optgroup label="{{ $roleLabel }} ({{ $accounts->count() }})">
+                            @foreach ($accounts as $account)
+                                <option value="{{ $account->email }}">{{ $account->district?->name ?? $account->name }} · {{ $account->email }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+                <p class="mt-2 text-xs text-ink-700">Admin kecamatan: <code class="font-mono">nama-kecamatan@wadulin.test</code>. Petugas lapangan: <code class="font-mono">lapangan.nama-kecamatan@wadulin.test</code>.</p>
             </aside>
         @endif
     </div>
 @endsection
+
+@if ($demoAccounts->isNotEmpty())
+    @push('scripts')
+        <script>
+            document.getElementById('demo-account').addEventListener('change', (event) => {
+                if (!event.target.value) {
+                    return;
+                }
+                const email = document.getElementById('email');
+                email.value = event.target.value;
+                document.getElementById('password').value = event.target.dataset.demoPassword;
+                email.form.querySelector('button[type="submit"]').focus();
+            });
+        </script>
+    @endpush
+@endif

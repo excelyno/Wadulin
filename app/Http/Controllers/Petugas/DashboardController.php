@@ -17,22 +17,19 @@ class DashboardController extends Controller
     {
         $officer = $request->user();
 
-        $tasks = fn () => Complaint::query()->assignedTo($officer);
-
         return view('petugas.beranda', [
             'officer' => $officer,
-            'counts' => [
-                'dikerjakan' => $tasks()->where('status', ComplaintStatus::Diproses)->count(),
-                'menunggu' => $tasks()->where('status', ComplaintStatus::MenungguVerifikasi)->count(),
-                'selesai' => $tasks()->where('status', ComplaintStatus::Selesai)->count(),
-            ],
+            'counts' => Complaint::taskCountsFor($officer),
             // Tugas yang perlu dikerjakan atau baru dikembalikan untuk revisi.
-            'aktif' => $tasks()
+            'aktif' => Complaint::query()
+                ->assignedTo($officer)
                 ->with(['category', 'district'])
                 ->where('status', ComplaintStatus::Diproses)
                 ->orderBy('due_at')
                 ->limit(5)
                 ->get(),
+            'notifications' => $officer->notifications()->latest()->limit(5)->get(),
+            'unreadNotificationCount' => $officer->unreadNotifications()->count(),
         ]);
     }
 }

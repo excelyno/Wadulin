@@ -9,10 +9,30 @@ use App\Models\Complaint;
 use App\Models\District;
 use App\Models\QrLocation;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class DatabaseSeeder extends Seeder
 {
+    /**
+     * Demo complaints per district, so every district account has something to work on.
+     */
+    private const COMPLAINTS_PER_DISTRICT = 3;
+
+    /**
+     * Statuses handed out in turn, so every stage of the workflow shows up in the demo.
+     */
+    private const STATUS_CYCLE = [
+        ComplaintStatus::Pending,
+        ComplaintStatus::Diproses,
+        ComplaintStatus::MenungguVerifikasi,
+        ComplaintStatus::Selesai,
+        ComplaintStatus::Pending,
+        ComplaintStatus::Selesai,
+        ComplaintStatus::Ditolak,
+    ];
+
     /**
      * Seed the application's database.
      */
@@ -20,31 +40,40 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([DistrictSeeder::class, CategorySeeder::class, FaqSeeder::class]);
 
-        $patrang = District::where('name', 'Patrang')->firstOrFail();
+        $districts = District::orderBy('name')->get();
 
-        // Akun demo (Lampiran B.3), password: "password".
+        // Akun demo, semua dengan kata sandi "password". Email kecamatan dibentuk dari namanya:
+        // admin "sumbersari@wadulin.test", petugas lapangan "lapangan.sumbersari@wadulin.test".
         $kabupaten = User::factory()->adminKabupaten()->create([
             'name' => 'Admin Kabupaten Jember',
             'email' => 'kabupaten@wadulin.test',
         ]);
 
-        User::factory()->adminKecamatan($patrang)->create([
-            'name' => 'Petugas Kec. Patrang',
-            'email' => 'patrang@wadulin.test',
-        ]);
+        $districtAdmins = [];
+        $fieldOfficers = [];
 
-        // Petugas lapangan: turun ke lokasi dan mengirim bukti hasil kerja.
-        User::factory()->petugas($patrang)->create([
-            'name' => 'Bagus Lapangan Patrang',
-            'email' => 'lapangan@wadulin.test',
-        ]);
+        foreach ($districts as $district) {
+            $slug = Str::slug($district->name);
+
+            $districtAdmins[$district->id] = User::factory()->adminKecamatan($district)->create([
+                'name' => "Admin Kec. {$district->name}",
+                'email' => "{$slug}@wadulin.test",
+            ]);
+
+            $fieldOfficers[$district->id] = User::factory()->petugas($district)->create([
+                'name' => "Petugas Lapangan {$district->name}",
+                'email' => "lapangan.{$slug}@wadulin.test",
+            ]);
+        }
 
         $warga = User::factory()->create([
             'name' => 'Siti Aminah',
             'email' => 'warga@wadulin.test',
         ]);
 
-        $this->seedComplaints($warga, $patrang, $kabupaten);
+        $this->seedComplaints($districts, $warga, $districtAdmins, $fieldOfficers);
+
+        $patrang = $districts->firstWhere('name', 'Patrang');
 
         QrLocation::create([
             'district_id' => $patrang->id,
@@ -70,57 +99,122 @@ Setiap pengaduan mendapat kode tiket, ditangani petugas kecamatan, dan dipantau 
     }
 
     /**
-     * Seed sample complaints with a status history that matches their status.
+     * Seed complaints in every district. Each one sits inside its district on the map and
+     * has the same history the app itself would write: Diproses only through an assignment,
+     * Selesai only through the district admin's verification.
+     *
+     * @param  Collection<int, District>  $districts
+     * @param  array<int, User>  $districtAdmins  keyed by district id
+     * @param  array<int, User>  $fieldOfficers  keyed by district id
      */
-    private function seedComplaints(User $warga, District $patrang, User $actor): void
+    private function seedComplaints(Collection $districts, User $warga, array $districtAdmins, array $fieldOfficers): void
     {
-        $districts = District::all();
         $categories = Category::all();
         $citizens = User::factory()->count(10)->create()->push($warga);
-
         $sequence = 0;
 
-        foreach (range(1, 60) as $i) {
-            $status = fake()->randomElement([
-                ComplaintStatus::Pending, ComplaintStatus::Pending, ComplaintStatus::Diproses,
-                ComplaintStatus::Selesai, ComplaintStatus::Selesai, ComplaintStatus::Ditolak,
-            ]);
+        foreach ($districts as $district) {
+            $admin = $districtAdmins[$district->id];
+            $officer = $fieldOfficers[$district->id];
 
-            // Sekitar sepertiga pengaduan berada di Patrang agar panel demo terisi.
-            $district = $i % 3 === 0 ? $patrang : $districts->random();
+            foreach (range(1, self::COMPLAINTS_PER_DISTRICT) as $ignored) {
+                $status = self::STATUS_CYCLE[$sequence % count(self::STATUS_CYCLE)];
+                [$latitude, $longitude] = $this->randomPointIn($district);
 
-            $complaint = Complaint::factory()
-                ->withStatus($status)
-                ->create([
+                $complaint = Complaint::factory()->create([
                     'ticket_code' => 'WDL-'.now()->year.'-'.str_pad((string) ++$sequence, 6, '0', STR_PAD_LEFT),
                     'user_id' => $citizens->random()->id,
                     'category_id' => $categories->random()->id,
                     'district_id' => $district->id,
-                    'rating' => $status === ComplaintStatus::Selesai ? fake()->optional(0.6)->numberBetween(3, 5) : null,
+                    'latitude' => $latitude,
+                    'longitude' => $longitude,
                 ]);
 
-            $complaint->statusHistories()->create([
-                'changed_by' => $complaint->user_id,
-                'from_status' => null,
-                'to_status' => ComplaintStatus::Pending,
-                'created_at' => $complaint->created_at,
-            ]);
-
-            if ($status !== ComplaintStatus::Pending) {
-                $complaint->statusHistories()->create([
-                    'changed_by' => $actor->id,
-                    'from_status' => ComplaintStatus::Pending,
-                    'to_status' => $status,
-                    'note' => $status === ComplaintStatus::Ditolak ? 'Lokasi bukan merupakan aset pemerintah daerah.' : null,
-                    'created_at' => $complaint->created_at->addDay(),
-                ]);
-            }
-
-            if ($status->isFinal()) {
-                $complaint->update(['resolved_at' => $complaint->created_at->addDays(2)]);
-            } elseif ($complaint->due_at->isPast()) {
-                $complaint->update(['escalated_at' => $complaint->due_at->addDay()]);
+                $this->playHistory($complaint, $status, $admin, $officer);
             }
         }
+    }
+
+    /**
+     * Walk a fresh Pending complaint to the given status, writing the audit trail on the way.
+     */
+    private function playHistory(Complaint $complaint, ComplaintStatus $status, User $admin, User $officer): void
+    {
+        // Laporan yang baru masuk tidak boleh punya langkah di masa depan.
+        $at = fn (int $hoursAfterReport) => $complaint->created_at->copy()->addHours($hoursAfterReport)->min(now());
+
+        $assign = [ComplaintStatus::Diproses, $admin, "Ditugaskan kepada petugas lapangan {$officer->name}.", $officer];
+        $submit = [ComplaintStatus::MenungguVerifikasi, $officer, 'Pekerjaan selesai dikerjakan, foto hasil kerja terlampir.', null];
+        $verify = [ComplaintStatus::Selesai, $admin, 'Hasil kerja lapangan telah diperiksa dan sesuai.', null];
+
+        $steps = match ($status) {
+            ComplaintStatus::Diproses => [$assign],
+            ComplaintStatus::MenungguVerifikasi => [$assign, $submit],
+            ComplaintStatus::Selesai => [$assign, $submit, $verify],
+            ComplaintStatus::Ditolak => [[ComplaintStatus::Ditolak, $admin, 'Lokasi bukan merupakan aset pemerintah daerah.', null]],
+            default => [],
+        };
+
+        $complaint->statusHistories()->create([
+            'changed_by' => $complaint->user_id,
+            'from_status' => null,
+            'to_status' => ComplaintStatus::Pending,
+            'created_at' => $complaint->created_at,
+        ]);
+
+        $from = ComplaintStatus::Pending;
+        foreach ($steps as $index => [$to, $actor, $note, $assignedOfficer]) {
+            $complaint->statusHistories()->create([
+                'changed_by' => $actor->id,
+                'assigned_officer_id' => $assignedOfficer?->id,
+                'from_status' => $from,
+                'to_status' => $to,
+                'note' => $note,
+                'created_at' => $at(($index + 1) * 12),
+            ]);
+            $from = $to;
+        }
+
+        $isAssigned = in_array($status, [ComplaintStatus::Diproses, ComplaintStatus::MenungguVerifikasi, ComplaintStatus::Selesai], true);
+        $isOverdue = in_array($status, ComplaintStatus::open(), true) && $complaint->due_at->isPast();
+
+        $complaint->update([
+            'status' => $status,
+            'assigned_officer_id' => $isAssigned ? $officer->id : null,
+            'assigned_at' => $isAssigned ? $at(12) : null,
+            'field_result_submitted_at' => in_array($status, [ComplaintStatus::MenungguVerifikasi, ComplaintStatus::Selesai], true) ? $at(24) : null,
+            'verified_by' => $status === ComplaintStatus::Selesai ? $admin->id : null,
+            'verified_at' => $status === ComplaintStatus::Selesai ? $at(36) : null,
+            'resolved_at' => $status->isFinal() ? $at(count($steps) * 12) : null,
+            'escalated_at' => $isOverdue ? $complaint->due_at->copy()->addHour() : null,
+            'rating' => $status === ComplaintStatus::Selesai ? fake()->optional(0.6)->numberBetween(3, 5) : null,
+        ]);
+    }
+
+    /**
+     * A random point inside the district boundary, so a demo pin lands in its own district.
+     *
+     * @return array{0: float, 1: float} latitude, longitude
+     */
+    private function randomPointIn(District $district): array
+    {
+        $positions = collect($district->boundary['coordinates'] ?? [])->flatten(1);
+        while ($positions->isNotEmpty() && ! is_numeric($positions->first()[0])) {
+            $positions = $positions->flatten(1);
+        }
+
+        if ($positions->isEmpty()) {
+            return [-8.1724, 113.7008];
+        }
+
+        $longitudes = $positions->pluck(0);
+        $latitudes = $positions->pluck(1);
+
+        do {
+            $latitude = fake()->randomFloat(7, $latitudes->min(), $latitudes->max());
+            $longitude = fake()->randomFloat(7, $longitudes->min(), $longitudes->max());
+        } while (! $district->contains($latitude, $longitude));
+
+        return [$latitude, $longitude];
     }
 }

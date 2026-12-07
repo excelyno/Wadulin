@@ -41,17 +41,18 @@ class LiveMapTest extends TestCase
     {
         $district = District::factory()->create();
         $officer = User::factory()->adminKecamatan($district)->create();
-        $public = Complaint::factory()->for($district)->create();
-        $private = Complaint::factory()->for($district)->create();
+        $fieldOfficer = User::factory()->petugas($district)->create();
+        $public = Complaint::factory()->for($district)->menungguVerifikasi($fieldOfficer)->create();
+        $private = Complaint::factory()->for($district)->menungguVerifikasi($fieldOfficer)->create();
 
-        $public->transitionTo(ComplaintStatus::Diproses, $officer, 'Catatan internal petugas');
-        $private->transitionTo(ComplaintStatus::Diproses, $officer, 'Catatan tertutup', isPublicNote: false);
+        $public->verifyBy($officer, 'Catatan internal petugas');
+        $private->verifyBy($officer, 'Catatan tertutup', isPublicNote: false);
 
         $this->getJson(route('peta.data'))
             ->assertOk()
             ->assertJsonCount(1, 'activity')
             ->assertJsonPath('activity.0.ticket', $public->ticket_code)
-            ->assertJsonPath('activity.0.status', 'diproses')
+            ->assertJsonPath('activity.0.status', 'selesai')
             ->assertJsonPath('activity.0.is_new', false)
             ->assertDontSee('Catatan internal petugas')
             ->assertDontSee($officer->name);

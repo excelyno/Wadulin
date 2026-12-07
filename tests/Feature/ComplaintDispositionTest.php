@@ -49,4 +49,16 @@ class ComplaintDispositionTest extends TestCase
             ->post(route('kecamatan.pengaduan.disposisi', $complaint), ['district_id' => District::factory()->create()->id, 'reason' => 'Lokasi masuk wilayah lain.'])
             ->assertForbidden();
     }
+
+    public function test_regency_cannot_hand_over_escalated_complaint_already_in_progress(): void
+    {
+        $officer = User::factory()->petugas()->create();
+        $complaint = Complaint::factory()->escalated()->assignedTo($officer)->create(['district_id' => $officer->district_id]);
+
+        $this->actingAs(User::factory()->adminKabupaten()->create())
+            ->post(route('kabupaten.pengaduan.disposisi', $complaint), ['district_id' => District::factory()->create()->id, 'reason' => 'Lokasi masuk wilayah lain.'])
+            ->assertForbidden();
+
+        $this->assertSame($officer->district_id, $complaint->refresh()->district_id);
+    }
 }

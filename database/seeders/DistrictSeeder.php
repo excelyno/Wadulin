@@ -22,8 +22,32 @@ class DistrictSeeder extends Seeder
         foreach ($names as $index => $name) {
             District::updateOrCreate(
                 ['name' => $name],
-                ['code' => 'JBR-'.str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT)],
+                [
+                    'code' => 'JBR-'.str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT),
+                    'boundary' => $this->boundaries()[mb_strtolower($name)] ?? null,
+                ],
             );
         }
+    }
+
+    /**
+     * Batas kecamatan dari GADM 4.1, dikunci dengan nama huruf kecil.
+     *
+     * shortcut: GADM meleset ratusan meter di pusat kota, ganti file dengan data BIG sebelum rilis.
+     *
+     * @return array<string, array{type: string, coordinates: array<mixed>}>
+     */
+    private function boundaries(): array
+    {
+        static $boundaries = null;
+
+        if ($boundaries === null) {
+            $features = json_decode(file_get_contents(database_path('data/jember-kecamatan.geojson')), true)['features'];
+            $boundaries = collect($features)
+                ->mapWithKeys(fn (array $feature): array => [mb_strtolower($feature['properties']['NAME_3']) => $feature['geometry']])
+                ->all();
+        }
+
+        return $boundaries;
     }
 }

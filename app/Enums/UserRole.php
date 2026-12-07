@@ -46,6 +46,19 @@ enum UserRole: string
     }
 
     /**
+     * Does the path belong to the part of the app this role works in? Staff work
+     * inside their own panel, citizens anywhere outside the staff panels.
+     */
+    public function worksIn(string $path): bool
+    {
+        $path = '/'.trim($path, '/');
+        $isPanelOf = fn (self $role): bool => $role->panelPrefix() !== null
+            && ($path === '/'.$role->panelPrefix() || str_starts_with($path, '/'.$role->panelPrefix().'/'));
+
+        return $this->isOfficer() ? $isPanelOf($this) : ! array_any(self::cases(), $isPanelOf);
+    }
+
+    /**
      * Is this role part of the officer (non-citizen) accounts?
      */
     public function isOfficer(): bool

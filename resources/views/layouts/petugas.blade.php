@@ -26,10 +26,7 @@
                         Petugas Lapangan{{ $user->district ? ' · Kec. '.$user->district->name : '' }}
                     </span>
                 </a>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button class="btn btn-secondary px-3 py-1.5 text-sm">Keluar</button>
-                </form>
+                <x-account-menu :user="$user" />
             </div>
 
             <nav class="mt-3 flex gap-1 overflow-x-auto" aria-label="Menu petugas">

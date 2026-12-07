@@ -8,7 +8,6 @@
     $canVerify = auth()->user()->can('verify', $complaint);
     $transitions = $complaint->status->officerTransitions();
     $actionLabels = [
-        'diproses' => 'Proses',
         'selesai' => 'Selesaikan',
         'ditolak' => 'Tolak',
         'menunggu_verifikasi' => 'Menunggu verifikasi',
@@ -18,7 +17,8 @@
         ->concat($complaint->dispositions->map(fn ($d) => ['at' => $d->created_at, 'type' => 'disposisi', 'item' => $d]))
         ->sortBy('at');
 
-    $fieldPhotos = $complaint->attachments->where('type.value', 'hasil');
+    $fieldRounds = $complaint->fieldPhotoRounds();
+    $fieldPhotos = $fieldRounds['latest'];
 @endphp
 
 @section('title', $complaint->ticket_code)
@@ -51,8 +51,11 @@
                      data-lat="{{ $complaint->latitude }}" data-lng="{{ $complaint->longitude }}"></div>
             </section>
 
-            @foreach (['bukti' => 'Foto bukti', 'hasil' => 'Foto hasil'] as $type => $heading)
-                @php $photos = $complaint->attachments->where('type.value', $type); @endphp
+            @foreach ([
+                'Foto bukti' => $complaint->attachments->where('type.value', 'bukti'),
+                'Foto hasil' => $fieldPhotos,
+                'Foto hasil sebelumnya (dikembalikan untuk revisi)' => $fieldRounds['earlier'],
+            ] as $heading => $photos)
                 @if ($photos->isNotEmpty())
                     <section class="panel p-5">
                         <h2 class="font-semibold">{{ $heading }}</h2>
@@ -147,7 +150,7 @@
             {{-- Penugasan petugas lapangan: status otomatis menjadi Diproses. --}}
             @if ($canAssign)
                 <section class="panel p-5">
-                    <h2 class="font-semibold">Tugaskan petugas lapangan</h2>
+                    <h2 class="font-semibold">{{ $complaint->isAssigned() ? 'Tugaskan ulang petugas lapangan' : 'Tugaskan petugas lapangan' }}</h2>
                     <p class="mt-1 text-sm text-ink-700">
                         Petugas akan turun ke lokasi dan mengirim bukti hasil kerja. Status pengaduan otomatis berubah menjadi <strong>Diproses</strong>.
                     </p>
@@ -250,7 +253,7 @@
                         </label>
                         <div>
                             <label for="photos" class="field-label">Foto hasil <span class="font-normal text-ink-700">(opsional, maks. 3)</span></label>
-                            <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple
+                            <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple data-compress
                                    class="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-ink-900/30 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-semibold">
                         </div>
                         <button class="w-full btn btn-primary">Simpan status</button>

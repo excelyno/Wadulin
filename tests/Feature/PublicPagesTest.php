@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ComplaintStatus;
 use App\Models\Announcement;
 use App\Models\Complaint;
 use App\Models\Faq;
@@ -21,6 +22,22 @@ class PublicPagesTest extends TestCase
             ->assertOk()
             ->assertSee('Jadwal perbaikan jalan pekan ini')
             ->assertDontSee('12.480');
+    }
+
+    public function test_home_horizon_places_public_complaints_by_stage_and_hides_cancelled(): void
+    {
+        $done = Complaint::factory()->withStatus(ComplaintStatus::Selesai)->create();
+        $late = Complaint::factory()->escalated()->create();
+        $cancelled = Complaint::factory()->withStatus(ComplaintStatus::Dibatalkan)->create();
+
+        $html = $this->get(route('beranda'))
+            ->assertOk()
+            ->assertSee('Buat pengaduan')
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/data-horizon-point data-stage="selesai"\s+data-ticket="'.$done->ticket_code.'"/', $html);
+        $this->assertMatchesRegularExpression('/data-horizon-point data-stage="pending"\s+data-overdue\s+data-ticket="'.$late->ticket_code.'"/', $html);
+        $this->assertStringNotContainsString('data-ticket="'.$cancelled->ticket_code.'"', $html);
     }
 
     public function test_public_map_page_loads_the_live_feed(): void

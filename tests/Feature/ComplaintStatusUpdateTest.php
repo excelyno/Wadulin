@@ -20,16 +20,16 @@ class ComplaintStatusUpdateTest extends TestCase
         return User::factory()->adminKecamatan($complaint->district)->create();
     }
 
-    public function test_district_officer_processes_complaint_and_reporter_is_notified(): void
+    public function test_district_officer_rejects_complaint_and_reporter_is_notified(): void
     {
         Notification::fake();
         $complaint = Complaint::factory()->create();
 
         $this->actingAs($this->districtOfficerFor($complaint))
-            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'diproses', 'note' => 'Tim sudah dijadwalkan ke lokasi.'])
+            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'ditolak', 'note' => 'Lokasi di luar kewenangan pemkab.'])
             ->assertSessionHasNoErrors();
 
-        $this->assertSame(ComplaintStatus::Diproses, $complaint->refresh()->status);
+        $this->assertSame(ComplaintStatus::Ditolak, $complaint->refresh()->status);
         $this->assertSame(ComplaintStatus::Pending, $complaint->statusHistories()->sole()->from_status);
         Notification::assertSentTo($complaint->user, ComplaintUpdated::class);
     }
@@ -39,7 +39,7 @@ class ComplaintStatusUpdateTest extends TestCase
         $complaint = Complaint::factory()->create();
 
         $this->actingAs($this->districtOfficerFor($complaint))
-            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'diproses', 'note' => 'Catatan rahasia internal', 'is_public' => '0']);
+            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'ditolak', 'note' => 'Catatan rahasia internal', 'is_public' => '0']);
 
         $this->assertStringNotContainsString('rahasia', $complaint->user->notifications()->sole()->data['message']);
     }
@@ -48,12 +48,12 @@ class ComplaintStatusUpdateTest extends TestCase
     {
         $complaint = Complaint::factory()->create();
         $this->actingAs($this->districtOfficerFor($complaint))
-            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'diproses']);
+            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'ditolak', 'note' => 'Bukan wewenang kecamatan ini.']);
 
         $this->actingAs($complaint->user)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Status pengaduan kamu kini Diproses.');
+            ->assertSee('Status pengaduan kamu kini Ditolak.');
 
         $this->actingAs($complaint->user)->post(route('notifikasi.read'));
 
@@ -67,6 +67,17 @@ class ComplaintStatusUpdateTest extends TestCase
         $this->actingAs($this->districtOfficerFor($complaint))
             ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'ditolak'])
             ->assertSessionHasErrors('note');
+
+        $this->assertSame(ComplaintStatus::Pending, $complaint->refresh()->status);
+    }
+
+    public function test_pending_complaint_cannot_be_processed_without_a_field_officer(): void
+    {
+        $complaint = Complaint::factory()->create();
+
+        $this->actingAs($this->districtOfficerFor($complaint))
+            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'diproses'])
+            ->assertSessionHasErrors('status');
 
         $this->assertSame(ComplaintStatus::Pending, $complaint->refresh()->status);
     }
@@ -85,7 +96,7 @@ class ComplaintStatusUpdateTest extends TestCase
         $complaint = Complaint::factory()->create();
 
         $this->actingAs(User::factory()->adminKecamatan(District::factory()->create())->create())
-            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'diproses'])
+            ->patch(route('kecamatan.pengaduan.status', $complaint), ['status' => 'ditolak', 'note' => 'Bukan wewenang kecamatan ini.'])
             ->assertForbidden();
     }
 
@@ -95,9 +106,11 @@ class ComplaintStatusUpdateTest extends TestCase
         $normal = Complaint::factory()->create();
         $escalated = Complaint::factory()->escalated()->create();
 
-        $this->actingAs($regency)->patch(route('kabupaten.pengaduan.status', $normal), ['status' => 'diproses'])->assertForbidden();
-        $this->actingAs($regency)->patch(route('kabupaten.pengaduan.status', $escalated), ['status' => 'diproses'])->assertSessionHasNoErrors();
+        $payload = ['status' => 'ditolak', 'note' => 'Bukan wewenang pemerintah kabupaten.'];
 
-        $this->assertSame(ComplaintStatus::Diproses, $escalated->refresh()->status);
+        $this->actingAs($regency)->patch(route('kabupaten.pengaduan.status', $normal), $payload)->assertForbidden();
+        $this->actingAs($regency)->patch(route('kabupaten.pengaduan.status', $escalated), $payload)->assertSessionHasNoErrors();
+
+        $this->assertSame(ComplaintStatus::Ditolak, $escalated->refresh()->status);
     }
 }

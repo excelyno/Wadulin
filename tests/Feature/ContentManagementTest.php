@@ -51,6 +51,43 @@ class ContentManagementTest extends TestCase
             ->assertSessionHasErrors('district_id');
     }
 
+    public function test_regency_qr_page_ships_district_boundaries(): void
+    {
+        District::factory()->create(['boundary' => ['type' => 'Polygon', 'coordinates' => [[[113.6, -8.2], [113.8, -8.2], [113.8, -8.1], [113.6, -8.2]]]]]);
+
+        $this->actingAs(User::factory()->adminKabupaten()->create())
+            ->get(route('kabupaten.qr.index'))
+            ->assertOk()
+            ->assertSee('data-location-picker', false)
+            ->assertSee('&quot;type&quot;:&quot;Polygon&quot;', false);
+    }
+
+    public function test_qr_page_ships_boundaries_once_and_keeps_coordinate_inputs_editable(): void
+    {
+        $district = District::factory()->create(['boundary' => ['type' => 'Polygon', 'coordinates' => [[[113.6, -8.2], [113.8, -8.2], [113.8, -8.1], [113.6, -8.2]]]]]);
+        QrLocation::factory()->count(2)->create(['district_id' => $district->id]);
+
+        $html = $this->actingAs(User::factory()->adminKabupaten()->create())
+            ->get(route('kabupaten.qr.index'))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, '&quot;type&quot;:&quot;Polygon&quot;'));
+        $this->assertSame(0, substr_count($html, 'type="hidden" name="latitude"'));
+        $this->assertSame(3, substr_count($html, 'name="latitude" data-picker-lat'));
+    }
+
+    public function test_district_admin_qr_page_has_picker_without_boundaries(): void
+    {
+        $district = District::factory()->create(['boundary' => ['type' => 'Polygon', 'coordinates' => [[[113.6, -8.2], [113.8, -8.2], [113.8, -8.1], [113.6, -8.2]]]]]);
+
+        $this->actingAs(User::factory()->adminKecamatan($district)->create())
+            ->get(route('kecamatan.qr.index'))
+            ->assertOk()
+            ->assertSee('data-location-picker', false)
+            ->assertDontSee('&quot;type&quot;:&quot;Polygon&quot;', false);
+    }
+
     public function test_regency_publishes_announcement_with_cover(): void
     {
         Storage::fake('public');

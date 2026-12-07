@@ -51,7 +51,7 @@
             <h3 id="aktivitas-peta" class="font-mono text-[11px] font-semibold uppercase tracking-wider text-primary-700">Baru saja</h3>
             <span class="font-mono text-[11px] text-ink-700" data-live-updated></span>
         </div>
-        <ol data-live-feed aria-live="polite" class="max-h-80 overflow-y-auto max-lg:[&>li:nth-child(n+4)]:hidden">
+        <ol data-live-feed data-lenis-prevent aria-live="polite" class="max-h-80 overflow-y-auto max-lg:[&>li:nth-child(n+4)]:hidden">
             <li class="px-4 py-6 text-center text-sm text-ink-700">Memuat aktivitas…</li>
         </ol>
     </aside>

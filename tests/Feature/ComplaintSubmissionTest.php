@@ -50,6 +50,28 @@ class ComplaintSubmissionTest extends TestCase
         Storage::disk('public')->assertExists($complaint->attachments->sole()->file_path);
     }
 
+    public function test_ticket_code_collision_from_a_concurrent_submission_is_retried(): void
+    {
+        Storage::fake('public');
+        $payload = $this->validPayload();
+        $collided = false;
+
+        // Simulasikan laporan lain yang menyimpan nomor tiket yang sama tepat sebelum kita.
+        Complaint::creating(function (Complaint $complaint) use (&$collided): void {
+            if (! $collided) {
+                $collided = true;
+                Complaint::factory()->create(['ticket_code' => $complaint->ticket_code]);
+            }
+        });
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('pengaduan.store'), $payload)
+            ->assertRedirect();
+
+        $this->assertTrue($collided);
+        $this->assertSame(1, Complaint::count());
+    }
+
     public function test_complaint_requires_a_photo_and_location_inside_jember(): void
     {
         $response = $this->actingAs(User::factory()->create())->post(route('pengaduan.store'), $this->validPayload([
@@ -59,6 +81,58 @@ class ComplaintSubmissionTest extends TestCase
 
         $response->assertSessionHasErrors(['photos', 'latitude']);
         $this->assertDatabaseCount('complaints', 0);
+    }
+
+    public function test_failed_submissions_do_not_count_toward_the_hourly_limit(): void
+    {
+        Storage::fake('public');
+        $citizen = User::factory()->create();
+
+        foreach (range(1, 6) as $attempt) {
+            $this->actingAs($citizen)->post(route('pengaduan.store'), $this->validPayload(['photos' => []]))
+                ->assertSessionHasErrors('photos');
+        }
+
+        $this->actingAs($citizen)->post(route('pengaduan.store'), $this->validPayload())
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Complaint::count());
+    }
+
+    public function test_citizen_may_send_five_complaints_per_hour(): void
+    {
+        Storage::fake('public');
+        $citizen = User::factory()->create();
+
+        foreach (range(1, 5) as $attempt) {
+            $this->actingAs($citizen)->post(route('pengaduan.store'), $this->validPayload())
+                ->assertSessionHasNoErrors();
+        }
+
+        $this->actingAs($citizen)->post(route('pengaduan.store'), $this->validPayload())
+            ->assertSessionHasErrors('pengaduan');
+
+        $this->assertSame(5, Complaint::count());
+    }
+
+    public function test_photo_rejected_by_the_server_upload_limit_gets_a_readable_message(): void
+    {
+        $tooBig = new UploadedFile(UploadedFile::fake()->create('besar.jpg', 10, 'image/jpeg')->getPathname(), 'besar.jpg', 'image/jpeg', UPLOAD_ERR_INI_SIZE, true);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('pengaduan.store'), $this->validPayload(['photos' => [$tooBig]]))
+            ->assertSessionHasErrors(['photos.0' => 'Foto gagal diunggah, kemungkinan terlalu besar. Pilih foto lain atau kecilkan ukurannya.']);
+    }
+
+    public function test_create_page_ships_district_boundaries(): void
+    {
+        District::factory()->create(['boundary' => ['type' => 'Polygon', 'coordinates' => [[[113.6, -8.2], [113.8, -8.2], [113.8, -8.1], [113.6, -8.2]]]]]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('pengaduan.create'))
+            ->assertOk()
+            ->assertSee('data-location-picker', false)
+            ->assertSee('&quot;type&quot;:&quot;Polygon&quot;', false);
     }
 
     public function test_guest_is_sent_to_login_before_reporting(): void

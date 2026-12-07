@@ -21,6 +21,6 @@
             @endforelse
         </div>
 
-        <p class="mt-8 text-sm text-ink-700">Masih ada pertanyaan? <a href="{{ route('pengaduan.create') }}" class="link">Kirim pengaduan</a> atau <a href="{{ route('lacak') }}" class="link">lacak tiketmu</a>.</p>
+        <p class="mt-8 text-sm text-ink-700">Masih ada pertanyaan? @can('create-complaint')<a href="{{ route('pengaduan.create') }}" class="link">Kirim pengaduan</a> atau @endcan <a href="{{ route('lacak') }}" class="link">lacak tiketmu</a>.</p>
     </div>
 @endsection

@@ -30,6 +30,9 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect()->intended(route('dashboard'))->with('success', 'Akun berhasil dibuat. Selamat datang di WADULIN!');
+        $intended = $request->session()->pull('url.intended');
+
+        return redirect()->to($intended !== null && $user->role->worksIn((string) parse_url($intended, PHP_URL_PATH)) ? $intended : route('dashboard'))
+            ->with('success', 'Akun berhasil dibuat. Selamat datang di WADULIN!');
     }
 }

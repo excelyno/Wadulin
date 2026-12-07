@@ -53,22 +53,24 @@
                     @error('category_id')<p class="field-error">{{ $message }}</p>@enderror
                 </fieldset>
 
-                <fieldset>
+                <fieldset data-location-picker data-boundaries="{{ $districts->whereNotNull('boundary')->map(fn ($district) => ['id' => $district->id, 'geometry' => $district->boundary])->values()->toJson() }}">
                     <legend class="text-xl font-bold">2. Lokasi</legend>
-                    <p class="mt-1 text-sm text-ink-700">Klik peta atau pakai lokasimu sekarang. Penanda bisa digeser.</p>
-                    <div id="map" @class(['mt-3 h-80 overflow-hidden rounded-md border', 'border-2 border-red-700' => $errors->has('latitude'), 'border-line' => ! $errors->has('latitude')])></div>
+                    <p class="mt-1 text-sm text-ink-700">Klik peta atau pakai lokasimu sekarang. Kecamatan dan alamat terisi otomatis.</p>
+                    <div data-picker-map @class(['mt-3 h-80 overflow-hidden rounded-md border', 'border-2 border-red-700' => $errors->has('latitude'), 'border-line' => ! $errors->has('latitude')])></div>
                     <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
-                        <p id="coord-readout" class="text-sm text-ink-700" aria-live="polite">Lokasi belum dipilih.</p>
-                        <button type="button" id="locate-btn" class="btn btn-secondary py-2">Pakai lokasi saya</button>
+                        <p data-picker-readout class="text-sm text-ink-700" aria-live="polite">Lokasi belum dipilih.</p>
+                        <button type="button" data-picker-locate class="btn btn-secondary py-2">Pakai lokasi saya</button>
                     </div>
-                    <input type="hidden" name="latitude" id="latitude" value="{{ old('latitude', $qrLocation?->latitude) }}">
-                    <input type="hidden" name="longitude" id="longitude" value="{{ old('longitude', $qrLocation?->longitude) }}">
+                    <input type="hidden" name="latitude" data-picker-lat value="{{ old('latitude', $qrLocation?->latitude) }}">
+                    <input type="hidden" name="longitude" data-picker-lng value="{{ old('longitude', $qrLocation?->longitude) }}">
                     @error('latitude')<p class="field-error">{{ $message }}</p>@enderror
 
                     <div class="mt-5 grid gap-5 sm:grid-cols-2">
                         <div>
-                            <label for="district_id" class="field-label">Kecamatan</label>
-                            <select id="district_id" name="district_id" required @class(['field-input', 'field-input-invalid' => $errors->has('district_id')])>
+                            <label for="district_id" class="field-label">Kecamatan
+                                <span class="field-hint">Terdeteksi dari peta, ubah bila salah.</span>
+                            </label>
+                            <select id="district_id" name="district_id" required data-picker-district @class(['field-input', 'field-input-invalid' => $errors->has('district_id')])>
                                 <option value="">Pilih kecamatan</option>
                                 @foreach ($districts as $district)
                                     <option value="{{ $district->id }}" @selected((int) old('district_id', $qrLocation?->district_id) === $district->id)>{{ $district->name }}</option>
@@ -78,7 +80,7 @@
                         </div>
                         <div>
                             <label for="address" class="field-label">Alamat atau patokan <span class="font-normal text-ink-700">(opsional)</span></label>
-                            <input id="address" name="address" value="{{ old('address', $qrLocation?->address) }}" maxlength="500" placeholder="Depan SDN 1, dekat pertigaan" class="field-input">
+                            <input id="address" name="address" value="{{ old('address', $qrLocation?->address) }}" maxlength="500" placeholder="Depan SDN 1, dekat pertigaan" data-picker-address class="field-input">
                         </div>
                     </div>
                 </fieldset>
@@ -103,9 +105,9 @@
                     </div>
                     <div>
                         <label for="photos" class="field-label">Foto bukti
-                            <span class="field-hint">1–3 foto, format jpg, png, atau webp, maksimal 2 MB per foto.</span>
+                            <span class="field-hint">1–3 foto, format jpg, png, atau webp. Foto besar dikecilkan otomatis.</span>
                         </label>
-                        <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required
+                        <input id="photos" type="file" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple required data-compress
                                class="mt-1.5 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-ink-900/30 file:bg-white file:px-4 file:py-2 file:text-sm file:font-semibold hover:file:bg-paper">
                         @error('photos')<p class="field-error">{{ $message }}</p>@enderror
                         @error('photos.*')<p class="field-error">{{ $message }}</p>@enderror
@@ -128,54 +130,4 @@
 
 @push('scripts')
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-        (function () {
-            const jember = [-8.1724, 113.7008];
-            const map = L.map('map').setView(jember, 11);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '&copy; OpenStreetMap',
-            }).addTo(map);
-
-            const latInput = document.getElementById('latitude');
-            const lngInput = document.getElementById('longitude');
-            const readout = document.getElementById('coord-readout');
-            let marker = null;
-
-            function setPoint(lat, lng) {
-                latInput.value = lat.toFixed(7);
-                lngInput.value = lng.toFixed(7);
-                readout.textContent = 'Lokasi: ' + lat.toFixed(5) + ', ' + lng.toFixed(5);
-                if (marker) {
-                    marker.setLatLng([lat, lng]);
-                    return;
-                }
-                marker = L.marker([lat, lng], { draggable: true }).addTo(map);
-                marker.on('dragend', function (e) {
-                    const ll = e.target.getLatLng();
-                    setPoint(ll.lat, ll.lng);
-                });
-            }
-
-            map.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng));
-
-            document.getElementById('locate-btn').addEventListener('click', function () {
-                if (!navigator.geolocation) {
-                    readout.textContent = 'Browser tidak mendukung lokasi. Pilih manual di peta.';
-                    return;
-                }
-                navigator.geolocation.getCurrentPosition(function (pos) {
-                    setPoint(pos.coords.latitude, pos.coords.longitude);
-                    map.setView([pos.coords.latitude, pos.coords.longitude], 16);
-                }, function () {
-                    readout.textContent = 'Izin lokasi ditolak. Pilih manual di peta.';
-                }, { enableHighAccuracy: true, timeout: 10000 });
-            });
-
-            if (latInput.value && lngInput.value) {
-                setPoint(parseFloat(latInput.value), parseFloat(lngInput.value));
-                map.setView([parseFloat(latInput.value), parseFloat(lngInput.value)], 15);
-            }
-        })();
-    </script>
 @endpush

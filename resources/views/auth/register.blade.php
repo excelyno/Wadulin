@@ -38,13 +38,12 @@
                     <label for="password" class="field-label">Kata sandi
                         <span class="field-hint">Minimal 8 karakter, berisi huruf dan angka.</span>
                     </label>
-                    <input type="password" name="password" id="password" autocomplete="new-password" required
-                           @class(['field-input', 'field-input-invalid' => $errors->has('password')])>
+                    <x-password-input name="password" autocomplete="new-password" required :invalid="$errors->has('password')" />
                     @error('password')<p class="field-error">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="password_confirmation" class="field-label">Ulangi kata sandi</label>
-                    <input type="password" name="password_confirmation" id="password_confirmation" autocomplete="new-password" required class="field-input">
+                    <x-password-input name="password_confirmation" autocomplete="new-password" required />
                 </div>
                 <button type="submit" class="btn btn-primary w-full py-3">Buat akun</button>
             </form>

@@ -42,33 +42,8 @@
                 </div>
             </section>
 
-            <section>
-                <div class="flex items-baseline justify-between">
-                    <h2 class="text-xl font-bold">Notifikasi
-                        @if ($unreadNotificationCount > 0)
-                            <span class="ml-1 rounded bg-primary-600 px-1.5 py-0.5 align-middle text-xs font-semibold text-white">{{ $unreadNotificationCount }}</span>
-                        @endif
-                    </h2>
-                    @if ($unreadNotificationCount > 0)
-                        <form method="POST" action="{{ route('notifikasi.read') }}">
-                            @csrf
-                            <button class="link text-sm">Tandai dibaca</button>
-                        </form>
-                    @endif
-                </div>
-                <ul class="panel mt-3 divide-y divide-line">
-                    @forelse ($notifications as $notification)
-                        <li>
-                            <a href="{{ route('pengaduan.show', $notification->data['ticket_code']) }}" @class(['block px-4 py-3 hover:bg-paper', 'border-l-4 border-primary-600' => ! $notification->read_at])>
-                                <span class="ticket block text-xs">{{ $notification->data['ticket_code'] }} · {{ $notification->created_at->diffForHumans() }}</span>
-                                <span @class(['mt-0.5 block text-sm', 'font-semibold' => ! $notification->read_at, 'text-ink-700' => $notification->read_at])>{{ $notification->data['message'] }}</span>
-                            </a>
-                        </li>
-                    @empty
-                        <li class="px-4 py-6 text-sm text-ink-700">Belum ada notifikasi. Kabar dari petugas akan muncul di sini.</li>
-                    @endforelse
-                </ul>
-            </section>
+            <x-notification-list :notifications="$notifications" :unread-count="$unreadNotificationCount" route="pengaduan.show"
+                                 empty="Belum ada notifikasi. Kabar dari petugas akan muncul di sini." />
         </div>
     </div>
 @endsection

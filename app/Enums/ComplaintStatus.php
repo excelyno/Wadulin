@@ -43,7 +43,8 @@ enum ComplaintStatus: string
     public function officerTransitions(): array
     {
         return match ($this) {
-            self::Pending => [self::Diproses, self::Ditolak],
+            // Diproses hanya lewat penugasan petugas, agar selalu ada yang mengerjakan.
+            self::Pending => [self::Ditolak],
             self::Diproses => [self::Ditolak],
             self::MenungguVerifikasi => [],
             default => [],

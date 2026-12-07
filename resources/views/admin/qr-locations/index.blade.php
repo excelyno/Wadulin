@@ -2,7 +2,14 @@
 
 @section('title', 'Titik QR')
 
-@php $panel = auth()->user()->role->panelPrefix(); @endphp
+@php
+    $panel = auth()->user()->role->panelPrefix();
+    $boundaries = $districts->whereNotNull('boundary')->map(fn ($district) => ['id' => $district->id, 'geometry' => $district->boundary])->values()->toJson();
+@endphp
+
+@push('styles')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+@endpush
 
 @section('content')
     <div class="mb-5">
@@ -10,7 +17,7 @@
         <p class="mt-1 text-sm text-ink-700">Cetak QR dan tempel di fasilitas umum. Warga yang memindai langsung masuk ke form pengaduan dengan lokasi terisi.</p>
     </div>
 
-    <div class="grid gap-6 xl:grid-cols-3">
+    <div class="grid gap-6 xl:grid-cols-3" data-boundaries="{{ $boundaries }}">
         <div class="space-y-3 xl:col-span-2">
             @forelse ($qrLocations as $qrLocation)
                 @php $scanUrl = route('qr.scan', $qrLocation); @endphp
@@ -30,7 +37,8 @@
                             <p class="mt-2 break-all font-mono text-[11px] text-ink-700">{{ $scanUrl }}</p>
                             <button type="button" class="qr-download mt-2 text-sm font-semibold text-primary-700 hover:underline" data-name="QR-{{ $qrLocation->code }}">Unduh PNG</button>
                         </div>
-                        <form method="POST" action="{{ route($panel.'.qr.update', $qrLocation) }}" class="grid gap-3 sm:grid-cols-2">
+                        <form method="POST" action="{{ route($panel.'.qr.update', $qrLocation) }}" class="grid gap-3 sm:grid-cols-2"
+                              data-location-picker data-lazy>
                             @csrf
                             @method('PUT')
                             @include('admin.qr-locations._fields', ['qrLocation' => $qrLocation])
@@ -47,7 +55,8 @@
 
         <section class="h-fit panel p-5">
             <h2 class="font-semibold">Tambah titik QR</h2>
-            <form method="POST" action="{{ route($panel.'.qr.store') }}" class="mt-3 grid gap-3 sm:grid-cols-2">
+            <form method="POST" action="{{ route($panel.'.qr.store') }}" class="mt-3 grid gap-3 sm:grid-cols-2"
+                  data-location-picker>
                 @csrf
                 @include('admin.qr-locations._fields', ['qrLocation' => null])
                 <button class="btn btn-primary sm:col-span-2">Buat titik QR</button>
@@ -57,6 +66,7 @@
 @endsection
 
 @push('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <script>
         document.querySelectorAll('.qr-code').forEach(function (el) {

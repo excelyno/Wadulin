@@ -31,4 +31,7 @@
             <p class="px-4 py-8 text-center text-sm text-ink-700">Belum ada tugas. Admin kecamatan akan menugaskan pengaduan kepadamu.</p>
         @endforelse
     </section>
+
+    <x-notification-list class="mt-5" :notifications="$notifications" :unread-count="$unreadNotificationCount" route="petugas.tugas.show"
+                         empty="Belum ada notifikasi. Tugas baru dan permintaan revisi akan muncul di sini." />
 @endsection
