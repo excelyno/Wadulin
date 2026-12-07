@@ -1,4 +1,4 @@
-# WADULIN — Wadah Aduan Digital Kabupaten Jember
+# WADUL GUS E — Layanan Pengaduan Kabupaten Jember
 
 Aplikasi pengaduan masyarakat. Warga melaporkan masalah layanan publik (jalan rusak, lampu jalan mati, sampah, dan sejenisnya). Petugas kecamatan menindaklanjuti dalam batas waktu (SLA). Bila terlambat, pengaduan otomatis dieskalasi ke kabupaten.
 

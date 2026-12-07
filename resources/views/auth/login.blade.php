@@ -1,11 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Masuk · WADULIN')
+@section('title', 'Masuk · WADUL GUS E')
 
 @section('content')
-    <div class="container-page grid gap-10 py-12 lg:grid-cols-[440px_1fr]">
-        <div>
-            <h1 class="text-3xl font-extrabold">Masuk</h1>
+    <div class="container-page grid items-start gap-8 py-12 lg:grid-cols-[460px_1fr]">
+        <div class="card p-6 sm:p-8" data-reveal>
+            <img src="{{ asset('images/lambang-jember.png') }}" alt="" class="size-12 object-contain">
+            <h1 class="title-serif mt-4 text-4xl">Masuk</h1>
             <p class="mt-2 text-ink-700">Untuk warga dan petugas. Petugas otomatis diarahkan ke panelnya.</p>
 
             @if ($errors->any())
@@ -25,18 +26,18 @@
                     @error('password')<p class="field-error">{{ $message }}</p>@enderror
                 </div>
                 <label class="flex items-center gap-2 text-sm">
-                    <input type="checkbox" name="remember" value="1" class="h-5 w-5 rounded border-ink-900/40 text-primary-600">
+                    <input type="checkbox" name="remember" value="1" class="size-5 rounded border-border-strong accent-primary-600">
                     Tetap masuk di perangkat ini
                 </label>
-                <button type="submit" class="btn btn-primary w-full py-3">Masuk</button>
+                <button type="submit" class="btn btn-maroon w-full py-3">Masuk</button>
             </form>
 
             <p class="mt-6 text-sm text-ink-700">Belum punya akun? <a href="{{ route('register') }}" class="link">Daftar sebagai warga</a></p>
         </div>
 
         @if ($demoAccounts->isNotEmpty())
-            <aside class="panel h-fit p-5 text-sm">
-                <h2 class="font-bold">Akun demo</h2>
+            <aside class="glass h-fit rounded-lg p-5 text-sm" data-reveal style="--reveal-delay: .08s">
+                <h2 class="flex items-center gap-2 font-bold"><x-icon name="users" class="size-4 text-primary-600" />Akun demo</h2>
                 <p class="mt-1 text-ink-700">Hanya tampil di mode <code class="font-mono">local</code>. Semua kata sandi: <code class="font-mono font-semibold">password</code></p>
                 <label for="demo-account" class="field-label mt-4">Pilih akun untuk mengisi form</label>
                 <select id="demo-account" class="field-input mt-1" data-demo-password="password">

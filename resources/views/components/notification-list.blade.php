@@ -5,7 +5,7 @@
     <div class="flex items-baseline justify-between">
         <h2 class="text-xl font-bold">Notifikasi
             @if ($unreadCount > 0)
-                <span class="ml-1 rounded bg-primary-600 px-1.5 py-0.5 align-middle text-xs font-semibold text-white">{{ $unreadCount }}</span>
+                <span class="ml-1 rounded-full bg-primary-600 px-2 py-0.5 align-middle text-xs font-semibold text-white">{{ $unreadCount }}</span>
             @endif
         </h2>
         @if ($unreadCount > 0)
@@ -15,10 +15,10 @@
             </form>
         @endif
     </div>
-    <ul class="panel mt-3 divide-y divide-line">
+    <ul class="card mt-3 divide-y divide-border overflow-hidden">
         @forelse ($notifications as $notification)
             <li>
-                <a href="{{ route($route, $notification->data['ticket_code']) }}" @class(['block px-4 py-3 hover:bg-paper', 'border-l-4 border-primary-600' => ! $notification->read_at])>
+                <a href="{{ route($route, $notification->data['ticket_code']) }}" @class(['block px-4 py-3 transition-colors duration-150 hover:bg-primary-50/60', 'border-l-4 border-primary-600 bg-primary-50/40' => ! $notification->read_at])>
                     <span class="ticket block text-xs">{{ $notification->data['ticket_code'] }} · {{ $notification->created_at->diffForHumans() }}</span>
                     <span @class(['mt-0.5 block text-sm', 'font-semibold' => ! $notification->read_at, 'text-ink-700' => $notification->read_at])>{{ $notification->data['message'] }}</span>
                 </a>

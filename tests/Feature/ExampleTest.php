@@ -31,7 +31,7 @@ class ExampleTest extends TestCase
         $this->assertDatabaseHas('users', ['email' => 'kabupaten@wadulin.test']);
         $this->assertDatabaseCount('qr_locations', 1);
         $this->assertDatabaseCount('announcements', 1);
-        $this->get('/')->assertOk()->assertSee('WADULIN resmi diluncurkan');
+        $this->get('/')->assertOk()->assertSee('WADUL GUS E resmi diluncurkan');
     }
 
     public function test_demo_seeder_gives_every_district_its_own_accounts_and_complaints(): void

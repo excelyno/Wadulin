@@ -11,8 +11,9 @@
  *   [data-live-feed]          <ol> for recent status changes
  *   [data-live-status]        connection label
  *   [data-live-updated]       "diperbarui … lalu" label
+ *   [data-status-toggle="pending"]  aria-pressed buttons (public and admin)
+ *   [data-status-all]               button that presses every status toggle
  * Admin only:
- *   [data-status-toggle="pending"]  aria-pressed buttons
  *   [data-range="7hari"]            aria-pressed buttons, refetch with ?rentang=
  *   [data-category-filter]          <select>
  *   [data-overdue-filter]           checkbox
@@ -181,8 +182,8 @@ function initLiveMap(root) {
     }
 
     function passesFilters(data) {
-        if (!isAdmin) return true;
         if (hasStatusToggles && !state.statuses.has(data.status)) return false;
+        if (!isAdmin) return true;
         if (state.category && String(data.category.id) !== state.category) return false;
         if (state.overdueOnly && !data.is_overdue) return false;
 
@@ -439,6 +440,14 @@ function initLiveMap(root) {
         else state.statuses.delete(status);
         applyFilters();
     }));
+
+    root.querySelector('[data-status-all]')?.addEventListener('click', () => {
+        root.querySelectorAll('[data-status-toggle]').forEach((button) => {
+            button.setAttribute('aria-pressed', 'true');
+            state.statuses.add(button.dataset.statusToggle);
+        });
+        applyFilters();
+    });
 
     root.querySelectorAll('[data-range]').forEach((button) => button.addEventListener('click', () => {
         root.querySelectorAll('[data-range]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)));

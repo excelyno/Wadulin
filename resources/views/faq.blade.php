@@ -1,23 +1,24 @@
 @extends('layouts.app')
 
-@section('title', 'FAQ · WADULIN')
+@section('title', 'FAQ · WADUL GUS E')
 
 @section('content')
     <div class="container-page max-w-3xl py-10">
-        <h1 class="text-3xl font-extrabold">Bantuan</h1>
+        <p class="eyebrow">Bantuan & FAQ</p>
+        <h1 class="title-serif mt-2 text-4xl">Ada yang bisa kami bantu?</h1>
         <p class="mt-2 text-ink-700">Jawaban untuk pertanyaan yang paling sering diajukan warga.</p>
 
-        <div class="panel mt-8 divide-y divide-line">
+        <div class="mt-8 space-y-3">
             @forelse ($faqs as $faq)
-                <details class="group">
-                    <summary class="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 font-semibold">
+                <details class="card group overflow-hidden transition-shadow duration-150 open:shadow-card-hover" data-reveal>
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold hover:text-primary-700 [&::-webkit-details-marker]:hidden">
                         {{ $faq->question }}
-                        <span class="text-xl leading-none text-primary-700 group-open:hidden">+</span><span class="hidden text-xl leading-none text-primary-700 group-open:inline">−</span>
+                        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-primary-50 text-primary-700 transition-transform duration-200 group-open:rotate-180"><x-icon name="chevron-down" class="size-4" /></span>
                     </summary>
                     <p class="whitespace-pre-line px-5 pb-4 leading-7 text-ink-700">{{ $faq->answer }}</p>
                 </details>
             @empty
-                <p class="p-10 text-center text-sm text-ink-700">Belum ada FAQ.</p>
+                <p class="card p-10 text-center text-sm text-ink-700">Belum ada FAQ.</p>
             @endforelse
         </div>
 

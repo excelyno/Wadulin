@@ -16,7 +16,7 @@ web
 
 ## Product Purpose
 
-WADULIN (Wadah Aduan Digital) memindahkan pengaduan layanan publik dari loket kecamatan ke ponsel. Warga melapor dalam beberapa menit, langsung mendapat kode tiket, dan bisa memantau penanganannya tanpa menebak. Sukses berarti laporan masuk ke kecamatan yang benar, ditindaklanjuti dalam batas waktu, dan warga melihat buktinya.
+WADUL GUS E memindahkan pengaduan layanan publik dari loket kecamatan ke ponsel. Warga melapor dalam beberapa menit, langsung mendapat kode tiket, dan bisa memantau penanganannya tanpa menebak. Sukses berarti laporan masuk ke kecamatan yang benar, ditindaklanjuti dalam batas waktu, dan warga melihat buktinya.
 
 ## Positioning
 
@@ -31,7 +31,7 @@ Penanganan aduan yang bisa diawasi publik: setiap aduan punya kode tiket, batas 
 
 ## Capabilities and Constraints
 
-- Laravel 13, Blade render di server, Tailwind CSS 4, Vite. JavaScript hanya untuk peta (Leaflet + OpenStreetMap) dan QR. Tanpa framework JS, demi ponsel murah.
+- Laravel 13, Blade render di server, Tailwind CSS 4, Vite. JavaScript untuk peta (Leaflet + OpenStreetMap), QR, animasi ringan, dan grafik Chart.js (hanya di dashboard admin). Tanpa framework JS, demi ponsel murah.
 - Semua teks layar dan URL berbahasa Indonesia; kode berbahasa Inggris.
 - Fungsi dan fitur yang ada harus dipertahankan dalam redesign.
 - Batas kecamatan dari GADM 4.1 (`database/data/jember-kecamatan.geojson`) kurang presisi di pusat kota; rencana ganti ke data BIG. Alamat otomatis memakai Nominatim (batas 1 request/detik).
@@ -39,10 +39,10 @@ Penanganan aduan yang bisa diawasi publik: setiap aduan punya kode tiket, batas 
 
 ## Brand Commitments
 
-- **Status: proyek kuliah / prototipe akademik**, bukan layanan resmi Pemkab Jember. Klaim "layanan pengaduan resmi" di header sekarang tidak sesuai status ini. Keputusan terbuka: cara menampilkan konteks Pemkab tanpa mengklaim resmi.
-- **Nama WADULIN** dan kepanjangan "Wadah Aduan Digital" tetap.
-- **Logo Pemkab Jember** diminta tampil. File logo belum ada di repo dan harus disediakan pemilik proyek. Perlu dicek bersama status akademik di atas.
-- **Warna utama pink**, mengikuti identitas Bupati Jember (Gus Fawait). Menggantikan hijau yang sekarang.
+- **Status: layanan resmi dengan izin Pemkab Jember** (dikonfirmasi pemilik proyek, 7 Des 2026). Label "Layanan Pengaduan Resmi · Pemerintah Kabupaten Jember" boleh tampil.
+- **Nama tampil WADUL GUS E**, subjudul "Kabupaten Jember". Identitas teknis lama (`@wadulin.test`, `config/wadulin.php`) tetap.
+- **Logo resmi Pemkab Jember**: `public/images/lambang-jember.png`, tampil apa adanya, tidak digambar ulang.
+- **Warna utama pink dan maroon**, mengikuti identitas Bupati Jember (Gus Fawait).
 
 ## Evidence on Hand
 
@@ -55,7 +55,7 @@ Penanganan aduan yang bisa diawasi publik: setiap aduan punya kode tiket, batas 
 2. Isi sendiri sebelum meminta: lokasi, kecamatan, dan alamat diambil dari konteks, pengguna tinggal mengoreksi.
 3. Transparan tapi menjaga privasi: status, batas waktu, dan bukti terlihat; identitas pelapor tidak.
 4. Ringan di perangkat murah: render di server, JavaScript seperlunya.
-5. Tidak mengklaim melebihi kenyataan: prototipe tidak tampil sebagai layanan resmi.
+5. Tidak mengklaim melebihi kenyataan: angka di layar berasal dari data aplikasi, tanpa testimoni atau statistik karangan.
 
 ## Accessibility & Inclusion
 

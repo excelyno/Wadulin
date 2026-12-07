@@ -45,6 +45,14 @@ class HomeController extends Controller
                 'average_days' => $finished->isEmpty() ? null
                     : round($finished->avg(fn (Complaint $complaint): float => $complaint->created_at->diffInHours($complaint->resolved_at) / 24), 1),
                 'districts' => District::count(),
+                'district_counts' => Complaint::query()
+                    ->toBase()
+                    ->whereIn('status', ComplaintStatus::publicMap())
+                    ->selectRaw('district_id, count(*) as total')
+                    ->groupBy('district_id')
+                    ->pluck('total', 'district_id')
+                    ->map(fn (int|string $total): int => (int) $total)
+                    ->all(),
             ];
         });
 

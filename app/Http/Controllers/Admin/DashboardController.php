@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Complaint;
 use App\Models\District;
+use App\Support\DashboardTrends;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -17,6 +18,8 @@ class DashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $user = $request->user();
+        $periodInput = $request->query('periode');
+        $period = DashboardTrends::periodFrom(is_string($periodInput) ? $periodInput : null);
 
         $complaints = fn (): Builder => Complaint::query()->visibleTo($user);
 
@@ -51,6 +54,8 @@ class DashboardController extends Controller
 
         return view('admin.dashboard', [
             'kpi' => $kpi,
+            'period' => $period,
+            'trends' => new DashboardTrends($user, $period),
             'dueSoon' => $dueSoon,
             'perCategory' => $perCategory,
             'districtRanking' => $user->isAdminKabupaten() ? $this->districtRanking() : collect(),
@@ -81,6 +86,15 @@ class DashboardController extends Controller
      */
     private function districtRanking(): Collection
     {
+        // Status dengan aduan terbanyak per kecamatan, untuk lencana di tabel.
+        $dominantStatuses = Complaint::query()
+            ->toBase()
+            ->selectRaw('district_id, status, count(*) as total')
+            ->groupBy('district_id', 'status')
+            ->get()
+            ->groupBy('district_id')
+            ->map(fn (Collection $rows): ComplaintStatus => ComplaintStatus::from($rows->sortByDesc('total')->first()->status));
+
         return District::query()
             ->withCount([
                 'complaints as total_count',
@@ -88,7 +102,8 @@ class DashboardController extends Controller
                 'complaints as overdue_count' => fn (Builder $query) => $query->overdue(),
             ])
             ->get()
-            ->each(function (District $district): void {
+            ->each(function (District $district) use ($dominantStatuses): void {
+                $district->setAttribute('dominant_status', $dominantStatuses[$district->id] ?? null);
                 $district->setAttribute(
                     'selesai_percentage',
                     $district->total_count > 0 ? round($district->selesai_count / $district->total_count * 100) : null,

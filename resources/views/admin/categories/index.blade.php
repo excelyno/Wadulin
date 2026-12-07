@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="mb-5">
-        <h1 class="text-2xl font-extrabold">Kategori Pengaduan</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Kategori Pengaduan</h1>
         <p class="mt-1 text-sm text-ink-700">Kategori yang sudah dipakai tidak dihapus, cukup dinonaktifkan agar tidak muncul di form warga.</p>
     </div>
 
@@ -19,7 +19,7 @@
                         </span>
                         <span class="flex items-center gap-3 text-sm">
                             <span class="text-ink-700">{{ $category->complaints_count }} pengaduan</span>
-                            <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $category->is_active ? 'border-green-300 bg-green-50 text-green-900' : 'border-slate-300 bg-slate-50 text-ink-700' }}">
+                            <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $category->is_active ? 'border-green-300 bg-green-50 text-green-900' : 'border-border-strong bg-surface-muted text-ink-700' }}">
                                 {{ $category->is_active ? 'Aktif' : 'Nonaktif' }}
                             </span>
                         </span>

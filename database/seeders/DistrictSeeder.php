@@ -3,7 +3,9 @@
 namespace Database\Seeders;
 
 use App\Models\District;
+use App\Support\JemberMap;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Cache;
 
 class DistrictSeeder extends Seeder
 {
@@ -28,6 +30,8 @@ class DistrictSeeder extends Seeder
                 ],
             );
         }
+
+        Cache::forget(JemberMap::CACHE_KEY);
     }
 
     /**

@@ -374,6 +374,50 @@ class Complaint extends Model
     }
 
     /**
+     * Four public progress steps for the tracking page. A rejected or cancelled complaint ends
+     * after its last reached step with one red/grey step instead of the remaining ones.
+     *
+     * @return list<array{key: string, label: string, state: string, at: ?Carbon}>
+     */
+    public function trackingSteps(): array
+    {
+        $steps = [
+            ['key' => 'masuk', 'label' => 'Masuk', 'at' => $this->created_at, 'reached' => true],
+            ['key' => 'verifikasi', 'label' => 'Verifikasi', 'at' => $this->assigned_at, 'reached' => $this->assigned_at !== null],
+            ['key' => 'ditangani', 'label' => 'Ditangani', 'at' => $this->field_result_submitted_at, 'reached' => $this->field_result_submitted_at !== null],
+            ['key' => 'selesai', 'label' => 'Selesai', 'at' => $this->status === ComplaintStatus::Selesai ? $this->resolved_at : null, 'reached' => $this->status === ComplaintStatus::Selesai],
+        ];
+        $withoutReached = fn (array $step, string $state): array => ['key' => $step['key'], 'label' => $step['label'], 'state' => $state, 'at' => $step['at']];
+
+        if (in_array($this->status, [ComplaintStatus::Ditolak, ComplaintStatus::Dibatalkan], true)) {
+            $isRejected = $this->status === ComplaintStatus::Ditolak;
+            $reached = array_filter($steps, fn (array $step): bool => $step['reached']);
+
+            return [
+                ...array_map(fn (array $step): array => $withoutReached($step, 'done'), array_values($reached)),
+                [
+                    'key' => $this->status->value,
+                    'label' => $isRejected ? 'Ditolak' : 'Dibatalkan',
+                    'state' => $isRejected ? 'rejected' : 'cancelled',
+                    'at' => $this->statusHistories()->where('to_status', $this->status)->latest()->first()?->created_at ?? $this->resolved_at ?? $this->updated_at,
+                ],
+            ];
+        }
+
+        $currentIndex = match ($this->status) {
+            ComplaintStatus::Pending => 0,
+            ComplaintStatus::Diproses => 2,
+            ComplaintStatus::MenungguVerifikasi => 3,
+            default => count($steps),
+        };
+
+        return array_map(fn (array $step, int $index): array => $withoutReached(
+            $step,
+            $index < $currentIndex ? 'done' : ($index === $currentIndex ? 'current' : 'upcoming'),
+        ), $steps, array_keys($steps));
+    }
+
+    /**
      * Build the next ticket code for the current year, e.g. WDL-2026-000123.
      */
     public static function nextTicketCode(): string

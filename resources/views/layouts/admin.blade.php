@@ -1,19 +1,22 @@
 @php
     $user = auth()->user();
     $panel = $user->role->panelPrefix();
-    $menu = [
-        ['route' => "$panel.dashboard", 'active' => "$panel.dashboard", 'label' => 'Dashboard'],
-        ['route' => "$panel.pengaduan.index", 'active' => "$panel.pengaduan.*", 'label' => $user->isAdminKabupaten() ? 'Semua pengaduan' : 'Antrian pengaduan'],
-        ['route' => "$panel.peta", 'active' => "$panel.peta", 'label' => 'Peta langsung'],
-        ['route' => "$panel.qr.index", 'active' => "$panel.qr.*", 'label' => 'Titik QR'],
+    $groups = [
+        'Utama' => array_values(array_filter([
+            ['route' => "$panel.dashboard", 'active' => "$panel.dashboard", 'label' => 'Dashboard', 'icon' => 'dashboard'],
+            ['route' => "$panel.pengaduan.index", 'active' => "$panel.pengaduan.*", 'label' => $user->isAdminKabupaten() ? 'Semua pengaduan' : 'Antrian pengaduan', 'icon' => 'inbox', 'count' => $navCounts['pengaduan']],
+            $user->isAdminKabupaten() ? ['route' => 'kabupaten.eskalasi', 'active' => 'kabupaten.eskalasi', 'label' => 'Eskalasi', 'icon' => 'alert', 'count' => $navCounts['eskalasi']] : null,
+            ['route' => "$panel.peta", 'active' => "$panel.peta", 'label' => 'Peta langsung', 'icon' => 'map'],
+            ['route' => "$panel.qr.index", 'active' => "$panel.qr.*", 'label' => 'Titik QR', 'icon' => 'qr'],
+        ])),
     ];
     if ($user->isAdminKabupaten()) {
-        $menu[] = ['route' => 'kabupaten.eskalasi', 'active' => 'kabupaten.eskalasi', 'label' => 'Eskalasi'];
-        $menu[] = ['heading' => 'Pengaturan'];
-        $menu[] = ['route' => 'kabupaten.kategori.index', 'active' => 'kabupaten.kategori.*', 'label' => 'Kategori'];
-        $menu[] = ['route' => 'kabupaten.petugas.index', 'active' => 'kabupaten.petugas.*', 'label' => 'Petugas'];
-        $menu[] = ['route' => 'kabupaten.pengumuman.index', 'active' => 'kabupaten.pengumuman.*', 'label' => 'Pengumuman'];
-        $menu[] = ['route' => 'kabupaten.faq.index', 'active' => 'kabupaten.faq.*', 'label' => 'FAQ'];
+        $groups['Kelola'] = [
+            ['route' => 'kabupaten.kategori.index', 'active' => 'kabupaten.kategori.*', 'label' => 'Kategori', 'icon' => 'tag'],
+            ['route' => 'kabupaten.petugas.index', 'active' => 'kabupaten.petugas.*', 'label' => 'Petugas', 'icon' => 'users'],
+            ['route' => 'kabupaten.pengumuman.index', 'active' => 'kabupaten.pengumuman.*', 'label' => 'Pengumuman', 'icon' => 'megaphone'],
+            ['route' => 'kabupaten.faq.index', 'active' => 'kabupaten.faq.*', 'label' => 'FAQ', 'icon' => 'help'],
+        ];
     }
 @endphp
 <!DOCTYPE html>
@@ -22,46 +25,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Panel') · WADULIN</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/lambang-jember.png') }}">
+    <title>@yield('title', 'Panel') · WADUL GUS E</title>
     @stack('styles')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen antialiased">
+<body class="min-h-screen bg-surface-page font-sans antialiased [&_h1]:font-display">
+    <a href="#konten" class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[2000] focus:bg-accent-500 focus:px-3 focus:py-2 focus:font-semibold">Langsung ke konten</a>
     <div class="lg:flex">
-        <aside class="bg-ink-900 text-white lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto">
-            <div class="border-b border-white/10 px-5 py-4">
-                <a href="{{ route("$panel.dashboard") }}" class="block">
-                    <span class="block text-lg font-extrabold">WADULIN</span>
-                    <span class="block text-xs text-white/70">{{ $user->isAdminKabupaten() ? 'Panel Pemkab Jember' : 'Panel Kec. '.$user->district?->name }}</span>
-                </a>
-            </div>
-            <nav class="flex gap-1 overflow-x-auto px-2 py-3 lg:flex-col lg:overflow-visible" aria-label="Menu panel">
-                @foreach ($menu as $item)
-                    @if (isset($item['heading']))
-                        <p class="hidden px-3 pb-1 pt-4 text-xs font-semibold text-white/50 lg:block">{{ $item['heading'] }}</p>
-                    @else
-                        <a href="{{ route($item['route']) }}"
-                           @class([
-                               'whitespace-nowrap rounded-md border-l-4 px-3 py-2 text-sm font-medium',
-                               'border-accent-500 bg-white/10 text-white' => request()->routeIs($item['active']),
-                               'border-transparent text-white/75 hover:bg-white/5 hover:text-white' => ! request()->routeIs($item['active']),
-                           ])>{{ $item['label'] }}</a>
-                    @endif
-                @endforeach
-            </nav>
-        </aside>
+        <x-panel.sidebar :user="$user" :home-route="$panel.'.dashboard'" :groups="$groups"
+                         :subtitle="$user->isAdminKabupaten() ? 'Panel Pemkab Jember' : 'Panel Kec. '.$user->district?->name" />
 
         <div class="min-w-0 flex-1">
-            <header class="flex items-center justify-between gap-4 border-b border-line bg-white px-5 py-3 sm:px-8">
-                <form method="GET" action="{{ route("$panel.pengaduan.index") }}" class="w-full max-w-sm" role="search">
-                    <label for="global-search" class="sr-only">Cari kode tiket atau judul</label>
-                    <input id="global-search" name="q" value="{{ request('q') }}" placeholder="Cari kode tiket atau judul"
-                           class="w-full rounded-md border border-line bg-paper px-3 py-2 text-sm">
-                </form>
-                <x-account-menu :user="$user" class="shrink-0" />
-            </header>
+            <x-panel.topbar :user="$user" :search-route="$panel.'.pengaduan.index'" :notification-route="$panel.'.dashboard'" />
 
-            <main class="px-5 py-6 sm:px-8">
+            <main id="konten" class="px-4 py-6 sm:px-8 sm:py-8">
                 @if (session('success'))
                     <p class="alert-success mb-5" role="status">{{ session('success') }}</p>
                 @endif

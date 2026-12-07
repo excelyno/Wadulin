@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="mb-5">
-        <h1 class="text-2xl font-extrabold">Akun Petugas</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Akun Petugas</h1>
         <p class="mt-1 text-sm text-ink-700">Akun petugas tidak dihapus agar jejak audit tetap utuh; nonaktifkan bila sudah tidak bertugas.</p>
     </div>
 
@@ -21,7 +21,7 @@
                                 {{ $officer->district ? ' · Kec. '.$officer->district->name : '' }}
                             </span>
                         </span>
-                        <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $officer->is_active ? 'border-green-300 bg-green-50 text-green-900' : 'border-slate-300 bg-slate-50 text-ink-700' }}">
+                        <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $officer->is_active ? 'border-green-300 bg-green-50 text-green-900' : 'border-border-strong bg-surface-muted text-ink-700' }}">
                             {{ $officer->is_active ? 'Aktif' : 'Nonaktif' }}
                         </span>
                     </summary>

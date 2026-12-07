@@ -86,10 +86,10 @@ class DatabaseSeeder extends Seeder
         ]);
 
         Announcement::create([
-            'title' => 'WADULIN resmi diluncurkan',
-            'slug' => 'wadulin-resmi-diluncurkan',
+            'title' => 'WADUL GUS E resmi diluncurkan',
+            'slug' => 'wadul-gus-e-resmi-diluncurkan',
             'excerpt' => 'Kini warga Jember bisa melapor masalah layanan publik langsung dari ponsel.',
-            'body' => 'Pemerintah Kabupaten Jember meluncurkan WADULIN, wadah aduan digital untuk seluruh warga.
+            'body' => 'Pemerintah Kabupaten Jember meluncurkan WADUL GUS E, wadah aduan digital untuk seluruh warga.
 
 Setiap pengaduan mendapat kode tiket, ditangani petugas kecamatan, dan dipantau kabupaten bila melewati batas waktu.',
             'is_published' => true,

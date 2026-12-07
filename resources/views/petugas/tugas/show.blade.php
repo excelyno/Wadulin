@@ -32,7 +32,7 @@
 
     <section class="panel mt-4 p-4">
         <h2 class="font-semibold">Lokasi &amp; laporan warga</h2>
-        <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $complaint->description }}</p>
+        <p class="mt-2 whitespace-pre-line text-sm leading-6 text-ink-700">{{ $complaint->description }}</p>
         <dl class="mt-3 space-y-1 text-sm">
             <div><dt class="inline text-ink-700">Alamat: </dt><dd class="inline">{{ $complaint->address ?: '—' }}</dd></div>
             <div><dt class="inline text-ink-700">Pelapor: </dt><dd class="inline">{{ $complaint->is_anonymous ? 'Anonim' : $complaint->user->name }}</dd></div>

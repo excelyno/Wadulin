@@ -1,12 +1,10 @@
-<a href="{{ route('pengumuman.show', $announcement) }}" class="panel group block overflow-hidden hover:border-primary-600">
-    @if ($announcement->cover_path)
-        <img src="{{ Storage::disk('public')->url($announcement->cover_path) }}" alt="" class="aspect-[16/9] w-full border-b border-line object-cover">
-    @endif
-    <div class="p-4">
-        <p class="text-xs text-ink-700">{{ $announcement->published_at->translatedFormat('d F Y') }}</p>
-        <h3 class="mt-1 font-bold group-hover:underline">{{ $announcement->title }}</h3>
+<a href="{{ route('pengumuman.show', $announcement) }}" class="card card-hover group flex flex-col overflow-hidden">
+    <x-announcement-cover :announcement="$announcement" class="border-b border-border" />
+    <div class="flex flex-1 flex-col p-5">
+        <h3 class="font-bold leading-snug text-ink-900 group-hover:text-primary-700">{{ $announcement->title }}</h3>
         @if ($announcement->excerpt)
             <p class="mt-2 line-clamp-3 text-sm text-ink-700">{{ $announcement->excerpt }}</p>
         @endif
+        <span class="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-primary-700">Selengkapnya <x-icon name="arrow-right" class="size-4 transition-transform group-hover:translate-x-1" /></span>
     </div>
 </a>

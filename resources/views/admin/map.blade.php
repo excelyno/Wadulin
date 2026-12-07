@@ -28,7 +28,7 @@
          @unless ($user->isAdminKabupaten()) data-fit-bounds @endunless>
         <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-extrabold">Peta langsung</h1>
+                <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Peta langsung</h1>
                 <p class="mt-1 text-sm text-ink-700">
                     {{ $user->isAdminKabupaten() ? 'Semua aduan aktif di Kabupaten Jember.' : 'Aduan aktif di Kecamatan '.$user->district?->name.'.' }}
                     Peta diperbarui otomatis.

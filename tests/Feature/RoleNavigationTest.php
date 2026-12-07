@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Complaint;
+use App\Models\District;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,6 +85,61 @@ class RoleNavigationTest extends TestCase
             ->assertDontSee('Kamu masuk sebagai');
     }
 
+    public function test_guest_header_shows_official_logo_and_report_menu_without_my_complaints(): void
+    {
+        $this->get(route('faq'))
+            ->assertOk()
+            ->assertSee('alt="Lambang Kabupaten Jember"', false)
+            ->assertSee('Masuk / Daftar')
+            ->assertSeeInOrder(['data-menu="pengaduan"', route('pengaduan.create'), route('lacak')], false)
+            ->assertSee('href="'.route('peta').'"', false)
+            ->assertSee('Statistik')
+            ->assertDontSee('Pengaduan saya');
+    }
+
+    public function test_citizen_report_menu_lists_my_complaints(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('faq'))
+            ->assertSeeInOrder(['data-menu="pengaduan"', route('pengaduan.create'), 'Pengaduan saya'], false)
+            ->assertDontSee('Masuk / Daftar');
+    }
+
+    public function test_sidebar_counts_only_own_district(): void
+    {
+        [$districtA, $districtB] = District::factory()->count(2)->create();
+        Complaint::factory()->create(['district_id' => $districtA->id]);
+        Complaint::factory()->create(['district_id' => $districtB->id]);
+
+        $this->actingAs(User::factory()->adminKecamatan($districtA)->create())
+            ->get(route('kecamatan.dashboard'))
+            ->assertOk()
+            ->assertSee('data-nav-count="1"', false)
+            ->assertDontSee('data-nav-count="2"', false);
+    }
+
+    public function test_kabupaten_sidebar_counts_escalations(): void
+    {
+        Complaint::factory()->create();
+        Complaint::factory()->escalated()->create();
+
+        $this->actingAs(User::factory()->adminKabupaten()->create())
+            ->get(route('kabupaten.dashboard'))
+            ->assertOk()
+            ->assertSeeInOrder(['Semua pengaduan', 'data-nav-count="2"', 'Eskalasi', 'data-nav-count="1"'], false);
+    }
+
+    public function test_officer_menu_counts_tasks_in_progress(): void
+    {
+        $officer = User::factory()->petugas()->create();
+        Complaint::factory()->assignedTo($officer)->create();
+
+        $this->actingAs($officer)
+            ->get(route('petugas.beranda'))
+            ->assertOk()
+            ->assertSeeInOrder(['Tugas saya', 'data-nav-count="1"'], false);
+    }
+
     public function test_login_ignores_a_page_the_role_cannot_open(): void
     {
         $officer = User::factory()->petugas()->create();
@@ -120,7 +177,7 @@ class RoleNavigationTest extends TestCase
             $url = substr($url, strlen($base)) ?: '/';
         }
 
-        if (! str_starts_with($url, '/') || str_starts_with($url, '//') || str_starts_with($url, '/storage/') || str_starts_with($url, '/build/')) {
+        if (! str_starts_with($url, '/') || str_starts_with($url, '//') || str_starts_with($url, '/storage/') || str_starts_with($url, '/build/') || str_starts_with($url, '/images/')) {
             return null;
         }
 

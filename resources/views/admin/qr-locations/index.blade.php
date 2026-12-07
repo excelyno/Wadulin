@@ -13,7 +13,7 @@
 
 @section('content')
     <div class="mb-5">
-        <h1 class="text-2xl font-extrabold">Titik QR Pengaduan</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Titik QR Pengaduan</h1>
         <p class="mt-1 text-sm text-ink-700">Cetak QR dan tempel di fasilitas umum. Warga yang memindai langsung masuk ke form pengaduan dengan lokasi terisi.</p>
     </div>
 
@@ -27,7 +27,7 @@
                             <span class="block font-medium">{{ $qrLocation->name }}</span>
                             <span class="block text-xs text-ink-700"><span class="font-mono">{{ $qrLocation->code }}</span> · Kec. {{ $qrLocation->district->name }} · {{ $qrLocation->complaints_count }} pengaduan</span>
                         </span>
-                        <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $qrLocation->is_active ? 'border-green-300 bg-green-50 text-green-900' : 'border-slate-300 bg-slate-50 text-ink-700' }}">
+                        <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $qrLocation->is_active ? 'border-green-300 bg-green-50 text-green-900' : 'border-border-strong bg-surface-muted text-ink-700' }}">
                             {{ $qrLocation->is_active ? 'Aktif' : 'Nonaktif' }}
                         </span>
                     </summary>

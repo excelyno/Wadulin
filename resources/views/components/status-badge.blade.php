@@ -2,21 +2,21 @@
 
 @php
     $classes = match ($status) {
-        \App\Enums\ComplaintStatus::Pending => 'border-amber-300 bg-amber-50 text-amber-900',
-        \App\Enums\ComplaintStatus::Diproses => 'border-blue-300 bg-blue-50 text-blue-900',
-        \App\Enums\ComplaintStatus::MenungguVerifikasi => 'border-violet-300 bg-violet-50 text-violet-900',
-        \App\Enums\ComplaintStatus::Selesai => 'border-green-300 bg-green-50 text-green-900',
-        \App\Enums\ComplaintStatus::Ditolak => 'border-red-300 bg-red-50 text-red-900',
-        \App\Enums\ComplaintStatus::Dibatalkan => 'border-slate-300 bg-slate-50 text-slate-700',
+        \App\Enums\ComplaintStatus::Pending => 'bg-status-pending-bg text-status-pending',
+        \App\Enums\ComplaintStatus::Diproses => 'bg-status-diproses-bg text-status-diproses',
+        \App\Enums\ComplaintStatus::MenungguVerifikasi => 'bg-status-menunggu_verifikasi-bg text-status-menunggu_verifikasi',
+        \App\Enums\ComplaintStatus::Selesai => 'bg-status-selesai-bg text-status-selesai',
+        \App\Enums\ComplaintStatus::Ditolak => 'bg-status-ditolak-bg text-status-ditolak',
+        \App\Enums\ComplaintStatus::Dibatalkan => 'bg-surface-muted text-ink-500 ring-1 ring-border',
     };
 @endphp
 
 <span {{ $attributes->merge(['class' => 'inline-flex flex-wrap items-center gap-1']) }}>
-    <span class="inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-semibold {{ $classes }}">
-        <span class="h-2 w-2 rounded-full" style="background: {{ $status->hexColor() }}"></span>
+    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap {{ $classes }}">
+        <span class="size-1.5 rounded-full" style="background: {{ $status->hexColor() }}"></span>
         {{ $status->label() }}
     </span>
     @if ($escalated)
-        <span class="inline-flex items-center rounded border border-violet-300 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-900">Tereskalasi</span>
+        <span class="inline-flex items-center gap-1 rounded-full bg-status-eskalasi px-2.5 py-0.5 text-xs font-semibold text-white"><x-icon name="alert" class="size-3" />Tereskalasi</span>
     @endif
 </span>

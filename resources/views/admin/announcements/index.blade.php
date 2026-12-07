@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="mb-5">
-        <h1 class="text-2xl font-extrabold">Pengumuman</h1>
+        <h1 class="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Pengumuman</h1>
         <p class="mt-1 text-sm text-ink-700">Pengumuman terbit tampil di beranda dan halaman publik. Matikan "Terbitkan" untuk menyembunyikan.</p>
     </div>
 
@@ -21,7 +21,7 @@
                             @if ($announcement->is_published)
                                 <a href="{{ route('pengumuman.show', $announcement) }}" target="_blank" class="text-xs font-semibold text-primary-700 hover:underline">Lihat ↗</a>
                             @endif
-                            <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $announcement->is_published ? 'border-green-300 bg-green-50 text-green-900' : 'border-slate-300 bg-slate-50 text-ink-700' }}">
+                            <span class="rounded border px-2 py-0.5 text-xs font-semibold {{ $announcement->is_published ? 'border-green-300 bg-green-50 text-green-900' : 'border-border-strong bg-surface-muted text-ink-700' }}">
                                 {{ $announcement->is_published ? 'Terbit' : 'Draf' }}
                             </span>
                         </span>

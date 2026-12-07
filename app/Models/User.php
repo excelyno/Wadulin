@@ -77,6 +77,14 @@ class User extends Authenticatable
         return $this->hasRole(UserRole::AdminKecamatan);
     }
 
+    /**
+     * Up to two initials for the avatar circle, e.g. "Siti Aminah" → "SA".
+     */
+    public function initials(): string
+    {
+        return str($this->name)->squish()->explode(' ')->take(2)->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))->implode('');
+    }
+
     public function isAdminKabupaten(): bool
     {
         return $this->hasRole(UserRole::AdminKabupaten);

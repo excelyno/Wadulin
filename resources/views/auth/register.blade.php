@@ -1,11 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar · WADULIN')
+@section('title', 'Daftar · WADUL GUS E')
 
 @section('content')
     <div class="container-page py-12">
-        <div class="max-w-md">
-            <h1 class="text-3xl font-extrabold">Daftar akun warga</h1>
+        <div class="card mx-auto max-w-lg p-6 sm:p-8" data-reveal>
+            <img src="{{ asset('images/lambang-jember.png') }}" alt="" class="size-12 object-contain">
+            <h1 class="title-serif mt-4 text-4xl">Daftar akun warga</h1>
             <p class="mt-2 text-ink-700">Akun dipakai untuk mengirim pengaduan dan menerima kabar penanganannya. Akun petugas dibuat oleh admin kabupaten.</p>
 
             @if ($errors->any())
@@ -45,7 +46,7 @@
                     <label for="password_confirmation" class="field-label">Ulangi kata sandi</label>
                     <x-password-input name="password_confirmation" autocomplete="new-password" required />
                 </div>
-                <button type="submit" class="btn btn-primary w-full py-3">Buat akun</button>
+                <button type="submit" class="btn btn-maroon w-full py-3">Buat akun</button>
             </form>
 
             <p class="mt-6 text-sm text-ink-700">Sudah punya akun? <a href="{{ route('login') }}" class="link">Masuk</a></p>

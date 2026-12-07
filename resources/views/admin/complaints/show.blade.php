@@ -24,7 +24,7 @@
 @section('title', $complaint->ticket_code)
 
 @section('content')
-    <a href="{{ route($panel.'.pengaduan.index') }}" class="text-sm font-medium text-ink-700 hover:text-slate-800">← Kembali ke daftar</a>
+    <a href="{{ route($panel.'.pengaduan.index') }}" class="text-sm font-medium text-ink-700 hover:text-primary-700">← Kembali ke daftar</a>
 
     <div class="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -39,7 +39,7 @@
         <div class="space-y-6 lg:col-span-2">
             <section class="panel p-5">
                 <h2 class="font-semibold">Deskripsi</h2>
-                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-slate-700">{{ $complaint->description }}</p>
+                <p class="mt-2 whitespace-pre-line text-sm leading-6 text-ink-700">{{ $complaint->description }}</p>
                 <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                     <div><dt class="text-ink-700">Alamat / patokan</dt><dd>{{ $complaint->address ?: '—' }}</dd></div>
                     <div><dt class="text-ink-700">Koordinat</dt><dd class="font-mono text-xs">{{ $complaint->latitude }}, {{ $complaint->longitude }}</dd></div>
@@ -87,8 +87,8 @@
                                     <p class="mt-0.5 text-xs text-violet-800">Petugas lapangan: {{ $history->assignedOfficer->name }}</p>
                                 @endif
                                 @if ($history->note)
-                                    <p class="mt-1 rounded-md bg-paper px-3 py-2 text-sm text-slate-700">
-                                        @unless ($history->is_public)<span class="mr-1 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-semibold text-ink-700">Internal</span>@endunless
+                                    <p class="mt-1 rounded-md bg-paper px-3 py-2 text-sm text-ink-700">
+                                        @unless ($history->is_public)<span class="mr-1 rounded bg-border px-1.5 py-0.5 text-xs font-semibold text-ink-700">Internal</span>@endunless
                                         {{ $history->note }}
                                     </p>
                                 @endif
@@ -200,13 +200,13 @@
                             <legend class="sr-only">Aksi verifikasi</legend>
                             <label class="cursor-pointer">
                                 <input type="radio" name="action" value="terima" class="peer sr-only" @checked(old('action') === 'terima') required>
-                                <span class="inline-block rounded-md border border-slate-300 px-3 py-2 text-sm font-medium peer-checked:border-green-600 peer-checked:bg-green-50 peer-checked:text-green-800 peer-focus-visible:ring-2 peer-focus-visible:ring-green-600">
+                                <span class="inline-block rounded-md border border-border-strong px-3 py-2 text-sm font-medium peer-checked:border-green-600 peer-checked:bg-green-50 peer-checked:text-green-800 peer-focus-visible:ring-2 peer-focus-visible:ring-green-600">
                                     Sesuai &amp; selesaikan
                                 </span>
                             </label>
                             <label class="cursor-pointer">
                                 <input type="radio" name="action" value="revisi" class="peer sr-only" @checked(old('action') === 'revisi')>
-                                <span class="inline-block rounded-md border border-slate-300 px-3 py-2 text-sm font-medium peer-checked:border-red-600 peer-checked:bg-red-50 peer-checked:text-red-800 peer-focus-visible:ring-2 peer-focus-visible:ring-red-600">
+                                <span class="inline-block rounded-md border border-border-strong px-3 py-2 text-sm font-medium peer-checked:border-red-600 peer-checked:bg-red-50 peer-checked:text-red-800 peer-focus-visible:ring-2 peer-focus-visible:ring-red-600">
                                     Minta revisi
                                 </span>
                             </label>
@@ -236,7 +236,7 @@
                             @foreach ($transitions as $transition)
                                 <label class="cursor-pointer">
                                     <input type="radio" name="status" value="{{ $transition->value }}" class="peer sr-only" @checked(old('status') === $transition->value) required>
-                                    <span class="inline-block rounded-md border border-slate-300 px-3 py-2 text-sm font-medium peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-700 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-600">
+                                    <span class="inline-block rounded-md border border-border-strong px-3 py-2 text-sm font-medium peer-checked:border-primary-600 peer-checked:bg-primary-50 peer-checked:text-primary-700 peer-focus-visible:ring-2 peer-focus-visible:ring-primary-600">
                                         {{ $actionLabels[$transition->value] }}
                                     </span>
                                 </label>

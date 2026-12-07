@@ -1,22 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'Pengaduan Saya · WADULIN')
+@section('title', 'Pengaduan Saya · WADUL GUS E')
 
 @section('content')
     <div class="container-page py-10">
         <div class="flex flex-wrap items-end justify-between gap-4">
-            <h1 class="text-3xl font-extrabold">Pengaduan saya</h1>
-            <a href="{{ route('pengaduan.create') }}" class="btn btn-primary">Buat pengaduan</a>
+            <div><p class="eyebrow">Pengaduan</p><h1 class="title-serif mt-1 text-4xl">Pengaduan saya</h1></div>
+            <a href="{{ route('pengaduan.create') }}" class="btn btn-maroon"><x-icon name="plus" class="size-4" />Buat pengaduan</a>
         </div>
 
-        <nav class="mt-6 flex gap-1 overflow-x-auto border-b border-line" aria-label="Filter status">
-            <a href="{{ route('pengaduan.index') }}" @class(['-mb-px whitespace-nowrap border-b-4 px-3 py-2 text-sm font-semibold', 'border-primary-600' => $activeStatus === null, 'border-transparent text-ink-700 hover:text-ink-900' => $activeStatus !== null])>Semua</a>
+        <nav class="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label="Filter status">
+            <a href="{{ route('pengaduan.index') }}" @class(['whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors', 'bg-maroon-900 text-white' => $activeStatus === null, 'bg-white text-ink-700 ring-1 ring-border hover:text-maroon-900' => $activeStatus !== null])>Semua</a>
             @foreach (\App\Enums\ComplaintStatus::cases() as $status)
-                <a href="{{ route('pengaduan.index', ['status' => $status->value]) }}" @class(['-mb-px whitespace-nowrap border-b-4 px-3 py-2 text-sm font-semibold', 'border-primary-600' => $activeStatus === $status, 'border-transparent text-ink-700 hover:text-ink-900' => $activeStatus !== $status])>{{ $status->label() }}</a>
+                <a href="{{ route('pengaduan.index', ['status' => $status->value]) }}" @class(['whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold transition-colors', 'bg-maroon-900 text-white' => $activeStatus === $status, 'bg-white text-ink-700 ring-1 ring-border hover:text-maroon-900' => $activeStatus !== $status])>{{ $status->label() }}</a>
             @endforeach
         </nav>
 
-        <div class="panel mt-4 divide-y divide-line">
+        <div class="card mt-4 divide-y divide-border overflow-hidden">
             @forelse ($complaints as $complaint)
                 @include('complaints._card', ['complaint' => $complaint])
             @empty
