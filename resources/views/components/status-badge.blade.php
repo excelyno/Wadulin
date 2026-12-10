@@ -20,3 +20,4 @@
         <span class="inline-flex items-center gap-1 rounded-full bg-status-eskalasi px-2.5 py-0.5 text-xs font-semibold text-white"><x-icon name="alert" class="size-3" />Tereskalasi</span>
     @endif
 </span>
+

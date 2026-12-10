@@ -19,3 +19,4 @@
         <span class="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-maroon-900 shadow-card backdrop-blur">{{ $announcement->published_at->translatedFormat('d M Y') }}</span>
     @endif
 </div>
+

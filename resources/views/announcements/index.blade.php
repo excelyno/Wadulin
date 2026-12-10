@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Pengumuman · WADUL GUS E')
+@section('title', 'Pengumuman · WADULIN')
 
 @section('content')
     <div class="container-page py-10">
@@ -19,3 +19,4 @@
         <div class="mt-6">{{ $announcements->links() }}</div>
     </div>
 @endsection
+

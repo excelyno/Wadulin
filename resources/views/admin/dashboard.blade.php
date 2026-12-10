@@ -176,3 +176,4 @@
 
     <script type="application/json" id="dashboard-data">{!! \Illuminate\Support\Js::encode($chartData) !!}</script>
 @endsection
+

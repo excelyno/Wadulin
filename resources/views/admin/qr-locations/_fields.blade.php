@@ -43,3 +43,4 @@
     <input type="checkbox" name="is_active" value="1" @checked($qrLocation?->is_active ?? true) class="h-4 w-4 rounded border-ink-900/40 text-primary-600">
     Aktif
 </label>
+

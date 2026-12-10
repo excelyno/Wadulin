@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $announcement->title.' · WADUL GUS E')
+@section('title', $announcement->title.' · WADULIN')
 
 @section('content')
     <article class="container-page max-w-3xl py-10">
@@ -13,3 +13,4 @@
         </div>
     </article>
 @endsection
+

@@ -33,3 +33,4 @@
         <span class="grid size-9 place-items-center rounded-full bg-primary-100 text-sm font-bold text-primary-700" title="{{ $user->name }}" aria-hidden="true">{{ $user->initials() }}</span>
     </div>
 </header>
+

@@ -120,3 +120,4 @@
 
     <div class="mt-4">{{ $complaints->links() }}</div>
 @endsection
+

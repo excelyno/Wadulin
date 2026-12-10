@@ -6,7 +6,7 @@
     <a href="{{ route($homeRoute) }}" class="flex h-16 shrink-0 items-center gap-3 border-b border-border px-5">
         <img src="{{ asset('images/lambang-jember.png') }}" alt="Lambang Kabupaten Jember" width="36" height="36" class="size-9 object-contain">
         <span class="min-w-0 leading-tight">
-            <span class="block font-display text-base font-extrabold text-maroon-900">WADUL GUS E</span>
+            <span class="block font-display text-base font-extrabold text-maroon-900">WADULIN</span>
             <span class="block truncate text-xs text-ink-500">{{ $subtitle }}</span>
         </span>
     </a>
@@ -39,3 +39,4 @@
     </div>
 </aside>
 <div data-panel-drawer-backdrop hidden class="fixed inset-0 z-[1250] bg-ink-900/40 lg:hidden"></div>
+

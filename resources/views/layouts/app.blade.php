@@ -6,7 +6,6 @@
         \Illuminate\Support\Facades\Gate::allows('create-complaint') ? ['route' => 'pengaduan.create', 'label' => 'Buat pengaduan', 'icon' => 'send', 'hint' => 'Lapor dalam beberapa menit'] : null,
         $isCitizen ? ['route' => 'pengaduan.index', 'label' => 'Pengaduan saya', 'icon' => 'inbox', 'hint' => 'Semua laporan yang kamu kirim'] : null,
         $isCitizen ? ['route' => 'dashboard', 'label' => 'Dashboard warga', 'icon' => 'dashboard', 'hint' => 'Ringkasan dan notifikasi'] : null,
-        $isCitizen ? null : ['route' => 'lacak', 'label' => 'Lacak tiket', 'icon' => 'search', 'hint' => 'Cek status dengan kode tiket'],
     ]));
     $infoMenu = [
         ['route' => 'pengumuman.index', 'label' => 'Pengumuman', 'icon' => 'megaphone', 'hint' => 'Kabar resmi Pemkab Jember'],
@@ -14,7 +13,7 @@
     ];
     $navItems = [
         ['label' => 'Beranda', 'route' => 'beranda', 'active' => ['beranda']],
-        ['label' => 'Pengaduan', 'key' => 'pengaduan', 'children' => $reportMenu, 'active' => ['pengaduan.*', 'dashboard']],
+        ['label' => 'Pengaduan', 'route' => 'pengaduan.create', 'active' => ['pengaduan.*', 'dashboard']],
         ['label' => 'Lacak Tiket', 'route' => 'lacak', 'active' => ['lacak']],
         ['label' => 'Statistik', 'route' => 'peta', 'active' => ['peta']],
         ['label' => 'Informasi', 'key' => 'informasi', 'children' => $infoMenu, 'active' => ['pengumuman.*', 'faq']],
@@ -26,7 +25,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="WADUL GUS E — layanan pengaduan resmi Pemerintah Kabupaten Jember. Laporkan masalah layanan publik dan pantau penanganannya.">
+    <meta name="description" content="WADULIN — layanan pengaduan resmi Pemerintah Kabupaten Jember. Laporkan masalah layanan publik dan pantau penanganannya.">
     <meta name="theme-color" content="#6b0f2e">
     <link rel="icon" type="image/png" href="{{ asset('images/lambang-jember.png') }}">
     <title>@yield('title', config('app.name'))</title>
@@ -52,7 +51,7 @@
             <a href="{{ route('beranda') }}" class="flex shrink-0 items-center gap-3">
                 <img src="{{ asset('images/lambang-jember.png') }}" alt="Lambang Kabupaten Jember" width="44" height="44" class="size-11 object-contain">
                 <span class="leading-tight">
-                    <span class="block font-display text-lg font-extrabold tracking-tight text-maroon-900">WADUL GUS E</span>
+                    <span class="block font-display text-lg font-extrabold tracking-tight text-maroon-900">WADULIN</span>
                     <span class="block text-xs font-medium text-ink-700">Kabupaten Jember</span>
                 </span>
             </a>
@@ -157,7 +156,7 @@
                 <div class="flex items-center gap-3">
                     <span class="grid size-12 place-items-center rounded-full bg-white p-1.5"><img src="{{ asset('images/lambang-jember.png') }}" alt="" class="size-full object-contain"></span>
                     <span class="leading-tight">
-                        <span class="block font-display text-lg font-extrabold text-white">WADUL GUS E</span>
+                        <span class="block font-display text-lg font-extrabold text-white">WADULIN</span>
                         <span class="block text-xs">Pemerintah Kabupaten Jember</span>
                     </span>
                 </div>
@@ -189,3 +188,4 @@
     @stack('scripts')
 </body>
 </html>
+

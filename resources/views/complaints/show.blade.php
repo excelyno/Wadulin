@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $complaint->ticket_code.' · WADUL GUS E')
+@section('title', $complaint->ticket_code.' · WADULIN')
 
 @php
     $timeline = $complaint->statusHistories->map(fn ($history) => ['at' => $history->created_at, 'type' => 'status', 'item' => $history])
@@ -135,3 +135,4 @@
         </div>
     </div>
 @endsection
+

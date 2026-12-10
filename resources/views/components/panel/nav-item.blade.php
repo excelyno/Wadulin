@@ -17,3 +17,4 @@
         ])>{{ $count }}</span>
     @endif
 </a>
+

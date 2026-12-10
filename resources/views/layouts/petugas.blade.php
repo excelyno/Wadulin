@@ -12,7 +12,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/png" href="{{ asset('images/lambang-jember.png') }}">
-    <title>@yield('title', 'Petugas') · WADUL GUS E</title>
+    <title>@yield('title', 'Petugas') · WADULIN</title>
     {{-- Panel petugas dipakai di lapangan lewat ponsel: satu kolom, menu bawah di HP. --}}
     @stack('styles')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -63,3 +63,4 @@
     @stack('scripts')
 </body>
 </html>
+

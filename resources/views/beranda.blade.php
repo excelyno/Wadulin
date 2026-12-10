@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'WADUL GUS E · Layanan Pengaduan Kabupaten Jember')
+@section('title', 'WADULIN · Layanan Pengaduan Kabupaten Jember')
 
 @php
     $slaDays = config('wadulin.sla_working_days');
@@ -396,3 +396,4 @@
         </div>
     </div></section>
 @endsection
+

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Masuk · WADUL GUS E')
+@section('title', 'Masuk · WADULIN')
 
 @section('content')
     <div class="container-page grid items-start gap-8 py-12 lg:grid-cols-[460px_1fr]">
@@ -71,3 +71,4 @@
         </script>
     @endpush
 @endif
+

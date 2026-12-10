@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Peta & Statistik Aduan · WADUL GUS E')
+@section('title', 'Peta & Statistik Aduan · WADULIN')
 
 @php
     $filterStatuses = [
@@ -54,3 +54,4 @@
         </x-public-live-map>
     </div>
 @endsection
+

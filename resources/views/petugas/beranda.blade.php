@@ -35,3 +35,4 @@
     <x-notification-list class="mt-5" :notifications="$notifications" :unread-count="$unreadNotificationCount" route="petugas.tugas.show"
                          empty="Belum ada notifikasi. Tugas baru dan permintaan revisi akan muncul di sini." />
 @endsection
+

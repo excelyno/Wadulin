@@ -8,3 +8,4 @@
         <span class="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-semibold text-primary-700">Selengkapnya <x-icon name="arrow-right" class="size-4 transition-transform group-hover:translate-x-1" /></span>
     </div>
 </a>
+

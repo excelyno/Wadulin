@@ -6,3 +6,4 @@
     </span>
     <x-status-badge :status="$complaint->status" class="shrink-0" />
 </a>
+

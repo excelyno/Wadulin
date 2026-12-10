@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Akses ditolak · WADUL GUS E')
+@section('title', 'Akses ditolak · WADULIN')
 
 @section('content')
     <div class="container-page py-16">
@@ -24,3 +24,4 @@
         </div>
     </div>
 @endsection
+

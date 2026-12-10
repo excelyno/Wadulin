@@ -22,3 +22,4 @@
               class="{{ $shadeOf($count) }} stroke-white stroke-[1.5] transition-colors duration-200 hover:fill-primary-600"><title>Kec. {{ $path['name'] }} · {{ $count }} aduan</title></path>
     @endforeach
 </svg>
+

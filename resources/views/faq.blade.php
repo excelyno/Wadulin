@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'FAQ · WADUL GUS E')
+@section('title', 'FAQ · WADULIN')
 
 @section('content')
     <div class="container-page max-w-3xl py-10">
@@ -25,3 +25,4 @@
         <p class="mt-8 text-sm text-ink-700">Masih ada pertanyaan? @can('create-complaint')<a href="{{ route('pengaduan.create') }}" class="link">Kirim pengaduan</a> atau @endcan <a href="{{ route('lacak') }}" class="link">lacak tiketmu</a>.</p>
     </div>
 @endsection
+

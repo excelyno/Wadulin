@@ -20,3 +20,4 @@
     <input type="checkbox" name="is_published" value="1" @checked($faq?->is_published ?? true) class="h-4 w-4 rounded border-ink-900/40 text-primary-600">
     Tampilkan di halaman FAQ
 </label>
+
