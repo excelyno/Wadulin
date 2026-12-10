@@ -13,7 +13,7 @@
     ];
     $navItems = [
         ['label' => 'Beranda', 'route' => 'beranda', 'active' => ['beranda']],
-        ['label' => 'Pengaduan', 'route' => 'pengaduan.create', 'active' => ['pengaduan.*', 'dashboard']],
+        ['label' => 'Pengaduan', 'route' => 'pengaduan.create', 'active' => ['pengaduan.*']],
         ['label' => 'Lacak Tiket', 'route' => 'lacak', 'active' => ['lacak']],
         ['label' => 'Statistik', 'route' => 'peta', 'active' => ['peta']],
         ['label' => 'Informasi', 'key' => 'informasi', 'children' => $infoMenu, 'active' => ['pengumuman.*', 'faq']],
@@ -59,6 +59,8 @@
             <nav class="hidden items-center gap-1 lg:flex" aria-label="Menu utama">
                 @foreach ($navItems as $item)
                     @php $isActive = request()->routeIs(...$item['active']); @endphp
+                    {{-- DEBUG: remove after fix --}}
+                    {{-- {{ $item['label'] }}: {{ request()->route()?->getName() }} | active: {{ $isActive ? 'yes' : 'no' }} --}}
                     @if (isset($item['children']))
                         <details class="group relative" data-dropdown data-menu="{{ $item['key'] }}">
                             <summary @class([
